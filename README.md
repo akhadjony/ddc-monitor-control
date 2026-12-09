@@ -268,6 +268,8 @@ It has no access to websites, makes no network requests, and sends nothing off y
 
 ## Development
 
+Want to help? [CONTRIBUTING.md](CONTRIBUTING.md) explains how to report bugs and send changes.
+
 ### Project layout
 
 ```
