@@ -1,5 +1,7 @@
 # DDC Monitor Control
 
+[![CI](https://github.com/akhadjony/ddc-monitor-control/actions/workflows/ci.yml/badge.svg)](https://github.com/akhadjony/ddc-monitor-control/actions/workflows/ci.yml)
+
 Change your external monitor's own settings (brightness, contrast, colour preset, display mode, input, volume and more) from a Chrome extension, without touching the buttons on the monitor. Pick a ready-made picture mode such as **Coding**, **Gaming** or **Movie**, each with a **Day** and a **Night** version, and let it switch between them automatically at the times you choose.
 
 <p align="center"><img src="docs/screenshot-modes.jpg" alt="The extension's Modes tab, controlling a Dell U3425WE" width="420"></p>
@@ -298,7 +300,7 @@ make test             # C tests (with AddressSanitizer/UBSan) + all Node tests; 
 make hardware-test    # changes the real monitor's picture for about 30 seconds, then restores it
 ```
 
-The Node integration tests run the real helper against a **simulated monitor**, so they pass on any Apple Silicon Mac, with or without a monitor attached. You can run the helper in that mode yourself:
+The Node integration tests run the real helper against a **simulated monitor**, so they pass on any Apple Silicon Mac, with or without a monitor attached. GitHub Actions runs `make test` on every push and pull request, on Apple Silicon runners (macOS 15 with Node 22 and macOS 26 with Node 24). It also checks the shell scripts and attaches the Chrome Web Store zip to each run. You can run the helper in that mode yourself:
 
 ```bash
 native/build/ddc-host --mock          # a simulated Dell U3425WE
