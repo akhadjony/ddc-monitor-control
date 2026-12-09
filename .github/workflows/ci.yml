@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: Tests (${{ matrix.os }}, Node ${{ matrix.node }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Both images run on Apple Silicon, like the Macs this project supports.
+          - os: macos-15
+            node: 22 # oldest Node the tests support
+          - os: macos-26
+            node: 24
+            package: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+
+      - name: Show the environment
+        run: |
+          test "$(uname -m)" = arm64 || { echo "Not an Apple Silicon runner"; exit 1; }
+          sw_vers
+          clang --version | head -1
+          node --version
+
+      # C protocol tests (AddressSanitizer + UBSan), then all Node tests, including
+      # integration tests that run the real helper against its simulated monitor.
+      - name: Run tests
+        run: make test
+
+      - name: Build the Chrome Web Store package
+        if: matrix.package
+        run: make webstore
+
+      - name: Upload the Chrome Web Store package
+        if: matrix.package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: chrome-web-store-zip
+          path: dist/*.zip
+          if-no-files-found: error
+          retention-days: 30
+
+  shell:
+    name: Shell scripts
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check syntax
+        run: for f in scripts/*.sh; do bash -n "$f"; done
+
+      - name: ShellCheck
+        run: shellcheck --severity=error scripts/*.sh
