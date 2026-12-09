@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Monitor Control self-test</title>
+    <style>
+      :root { color-scheme: light dark; --bg: #f5f6fa; --fg: #161922; --muted: #646b7b; --ok: #1d8f5a; --bad: #cf3a3a; --line: #e1e4ec; }
+      @media (prefers-color-scheme: dark) { :root { --bg: #0f1116; --fg: #e9ebf2; --muted: #9aa1b2; --ok: #4fd08f; --bad: #ff7070; --line: #2a2f3b; } }
+      body { margin: 0; background: var(--bg); color: var(--fg); font: 13px/1.45 -apple-system, system-ui, sans-serif; display: flex; gap: 16px; padding: 16px; }
+      #log { flex: 1; min-width: 380px; }
+      h1 { font-size: 16px; margin: 0 0 4px; }
+      #summary { font-size: 20px; font-weight: 700; margin: 6px 0 12px; }
+      #summary.pass { color: var(--ok); } #summary.fail { color: var(--bad); }
+      ol { margin: 0; padding-left: 22px; }
+      li { padding: 3px 0; border-bottom: 1px solid var(--line); }
+      li.pass::marker { color: var(--ok); } li.fail { color: var(--bad); }
+      .d { color: var(--muted); font-size: 12px; }
+      iframe { width: 560px; height: 92vh; border: 1px solid var(--line); border-radius: 14px; flex: none; background: var(--bg); }
+    </style>
+  </head>
+  <body>
+    <section id="log">
+      <h1>Monitor Control · end-to-end self-test</h1>
+      <div class="d">Drives the real popup UI → background → native helper → monitor, then restores the original picture.</div>
+      <div id="summary">Running…</div>
+      <ol id="steps"></ol>
+    </section>
+    <iframe id="ui" title="Popup under test"></iframe>
+    <script type="module" src="selftest.js"></script>
+  </body>
+</html>
