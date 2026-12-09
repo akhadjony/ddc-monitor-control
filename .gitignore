@@ -1,0 +1,23 @@
+# Private signing key for the extension. Keep it, but never publish it.
+keys/
+*.pem
+
+# Build output
+native/build/
+dist/
+
+# Dependencies (none today, but keep them out if added)
+node_modules/
+
+# macOS
+.DS_Store
+
+# Editors and local tool settings
+.vscode/
+.idea/
+*.swp
+.claude/settings.local.json
+
+# Local environment files
+.env
+.env.*
