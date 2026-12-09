@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Monitor Control</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="top">
+        <span class="brand" id="brand-icon" aria-hidden="true"></span>
+        <div class="title">
+          <div class="name" id="monitor-name">Monitor Control</div>
+          <div class="sub" id="monitor-sub">Looking for your monitor…</div>
+        </div>
+        <button class="icon-btn" id="refresh" title="Rescan monitor" aria-label="Rescan monitor"></button>
+        <button class="icon-btn" id="open-tab" title="Open in a tab" aria-label="Open in a tab"></button>
+      </header>
+      <main id="view" aria-live="polite"></main>
+      <div class="toast" id="toast" role="status" hidden></div>
+    </div>
+
+    <dialog id="confirm" aria-labelledby="confirm-title">
+      <form method="dialog">
+        <div class="dlg-icon" id="confirm-icon" aria-hidden="true"></div>
+        <h2 id="confirm-title"></h2>
+        <p id="confirm-body"></p>
+        <div class="dlg-actions">
+          <button value="cancel" class="btn ghost" id="confirm-cancel">Cancel</button>
+          <button value="ok" class="btn danger" id="confirm-ok">Continue</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

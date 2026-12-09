@@ -1,0 +1,34 @@
+{
+  "manifest_version": 3,
+  "name": "DDC Monitor Control",
+  "short_name": "Monitor Control",
+  "version": "1.0.0",
+  "description": "Change your external monitor's brightness, colour, picture modes and more over DDC/CI.",
+  "homepage_url": "https://github.com/akhadjony/ddc-monitor-control",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAmYCy0i7tjP4tKjMAzO7iGz/bLAXrcABzDQ0q/9SA6X3i9QYAdVj81PPG0znEcCO/MgAV2aWVULWSH9bJulgX8UpxKZPLvc5hDUzENTk8TqZmydxny4cxuWBiBnNdFOfUFSHLG707LVi6Cy5As/oMEGnIjXera/4pg7bX/1/Dnr3VtnCh4O+LB1AXhFPh1fBeggvPT28xvEZtXqmuzmwWQ6We8fGadLc3JLwczHOLhijNJrj4ViHF9SgwkOUsiJHOYCZX0ux5bWGzYxpurIsDp2relPZCQm24mmH6c4eipNmRQMFo/mb0uL6mDNyjesUgED6Ob3tJS2Z+q6wb4XI0ywIDAQAB",
+  "minimum_chrome_version": "116",
+  "permissions": [
+    "nativeMessaging",
+    "storage",
+    "alarms"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "Monitor Control",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}
