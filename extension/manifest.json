@@ -5,7 +5,7 @@
   "version": "1.0.0",
   "description": "Change your external monitor's brightness, colour, picture modes and more over DDC/CI.",
   "homepage_url": "https://github.com/akhadjony/ddc-monitor-control",
-  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAmYCy0i7tjP4tKjMAzO7iGz/bLAXrcABzDQ0q/9SA6X3i9QYAdVj81PPG0znEcCO/MgAV2aWVULWSH9bJulgX8UpxKZPLvc5hDUzENTk8TqZmydxny4cxuWBiBnNdFOfUFSHLG707LVi6Cy5As/oMEGnIjXera/4pg7bX/1/Dnr3VtnCh4O+LB1AXhFPh1fBeggvPT28xvEZtXqmuzmwWQ6We8fGadLc3JLwczHOLhijNJrj4ViHF9SgwkOUsiJHOYCZX0ux5bWGzYxpurIsDp2relPZCQm24mmH6c4eipNmRQMFo/mb0uL6mDNyjesUgED6Ob3tJS2Z+q6wb4XI0ywIDAQAB",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAxqZ3Qlo6Z05vFs8fdbr9iLNC7YkemYK0hxn51k1ItJ7UZNFdBIBxwL5eG2h0JZxkPK6vROuwVyI0rJHU9UKEYsC//Ox2djU7iu4Gh1Yw99wzZRDa01CLiat1nb/HK9DEsvxj2wiqCaE7TEIZwVcSShEcwdo2WO3J9/GRlGkmF0JidFu7TQBOh/MYjwS+n/EvCocmXQGC6bPL7aGaz0JD1VYPj+Lpfh3rejpcKTfbMAg+kM0P4ZhGOlC5WzbqECgGqiOSlZcuYc+E00pIbM/5grWLpo+Gd6tOGjkHtZOYHuFA8qoiayWwXnB3PXL/nlYe8QU0EkqBxLr2COpxXmOvywIDAQAB",
   "minimum_chrome_version": "116",
   "permissions": [
     "nativeMessaging",
