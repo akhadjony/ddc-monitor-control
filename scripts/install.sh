@@ -75,9 +75,9 @@ cat <<EOF
 
 Done. Extension ID: $EXT_ID
 
-Load it in Chrome (one time):
-  1. Open chrome://extensions
-  2. Turn on "Developer mode" (top right)
-  3. Click "Load unpacked" and choose:
-     $DEST/extension
+Next, add the extension to Chrome if you haven't already:
+  https://chromewebstore.google.com/detail/ddc-monitor-control/eglcnfgfmammkfcckcfndnhkephakjmf
+Then click its icon in the toolbar. If the popup is already open, click "Try again".
+
+Working on the extension itself? See "Loading the extension unpacked" in the README.
 EOF

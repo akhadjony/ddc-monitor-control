@@ -6,6 +6,8 @@ Change your external monitor's own settings (brightness, contrast, colour preset
 
 <p align="center"><img src="docs/screenshot-modes.jpg" alt="The extension's Modes tab, controlling a Dell U3425WE" width="420"></p>
 
+**Get it:** the extension from the [Chrome Web Store](https://chromewebstore.google.com/detail/ddc-monitor-control/eglcnfgfmammkfcckcfndnhkephakjmf), plus a free helper app from this repository. See [Installation](#installation).
+
 > [!IMPORTANT]
 > **Apple Silicon Macs only: M1, M2, M3, M4 and later.**
 > Intel Macs, Windows and Linux are **not** supported. The helper app talks to the monitor through the display controller built into M-series chips, and that path doesn't exist on other computers. The installer checks this and stops on unsupported machines.
@@ -49,16 +51,22 @@ Not sure which chip you have? Click the Apple menu → **About This Mac** and lo
 
 ## Installation
 
-Installation has two parts: a small **helper app** that talks to the monitor, and the **Chrome extension** you click on. Browsers can't reach display hardware by themselves, so the extension asks the helper to do it.
+Installation has two parts: the **Chrome extension** you click on, from the Chrome Web Store, and a small **helper app** that talks to the monitor, from this repository. Browsers can't reach display hardware by themselves, so the extension asks the helper to do it.
 
-### 1. Get the code
+### 1. Add the extension to Chrome
+
+Open **[DDC Monitor Control on the Chrome Web Store](https://chromewebstore.google.com/detail/ddc-monitor-control/eglcnfgfmammkfcckcfndnhkephakjmf)**, click **Add to Chrome**, then **Add extension**. Click the puzzle-piece icon in Chrome's toolbar and **pin** Monitor Control so its icon is always visible.
+
+Until the helper is installed, the popup says **Helper app not installed**. That's expected.
+
+### 2. Get the code
 
 ```bash
 git clone https://github.com/akhadjony/ddc-monitor-control.git
 cd ddc-monitor-control
 ```
 
-### 2. Install the helper
+### 3. Install the helper
 
 ```bash
 ./scripts/install.sh
@@ -68,32 +76,15 @@ This script:
 
 1. checks that the Mac has an Apple Silicon chip and the build tools,
 2. builds the helper app (`ddc-host`),
-3. installs the helper and a copy of the extension into `~/Library/Application Support/DDCMonitorControl/`,
+3. installs the helper into `~/Library/Application Support/DDCMonitorControl/`, along with a copy of the extension that's only used for [development](#loading-the-extension-unpacked),
 4. registers the helper with Chrome (and the other browsers listed above, if installed) so the extension is allowed to start it,
 5. does a quick scan for monitors and prints what it found.
 
-Because the installed copy lives in its own folder, you can move or delete the cloned folder afterwards and the extension keeps working.
-
-### 3. Load the extension in Chrome
-
-> Installed the extension from the Chrome Web Store? Skip this step: the store version already works with the helper.
-
-Chrome only allows extensions from outside the Chrome Web Store to be added by hand:
-
-1. Open **`chrome://extensions`** in the address bar.
-2. Turn on **Developer mode** (switch in the top-right corner).
-3. Click **Load unpacked**.
-4. In the folder picker, press **⌘ Shift G**, paste the path below, press **Return**, then click **Select**:
-
-   ```
-   ~/Library/Application Support/DDCMonitorControl/extension
-   ```
-
-5. The **DDC Monitor Control** card appears. Click the puzzle-piece icon in Chrome's toolbar and **pin** Monitor Control so its icon is always visible.
+The helper lives in its own folder, so you can move or delete the cloned folder afterwards and everything keeps working.
 
 ### 4. Check that it works
 
-Click the Monitor Control icon. Within a couple of seconds you should see your monitor's name with a green dot and **DDC/CI connected**. If you see something else, go to [Troubleshooting](#troubleshooting).
+Click the Monitor Control icon, or **Try again** if the popup is already open. Within a couple of seconds you should see your monitor's name with a green dot and **DDC/CI connected**. If you see something else, go to [Troubleshooting](#troubleshooting).
 
 ---
 
@@ -197,12 +188,13 @@ The extension isn't tied to one brand or model. It asks the monitor which settin
 
 | What you see | What to do |
 |---|---|
-| **Helper app missing** | Run `./scripts/install.sh`, then click the reload icon on the extension's card in `chrome://extensions`. If you use a browser other than Chrome, install that browser first, then re-run the script. |
+| **Helper app not installed** | Run `./scripts/install.sh`, then click **Try again** in the popup. If you use a browser other than Chrome, install that browser first, then re-run the script. |
+| **Helper app needs updating** | The helper was installed for a different copy of the extension, for example by an older version of this project. Get the latest code (`git pull`), run `./scripts/install.sh`, then click **Try again**. |
 | **No external monitor** | Check the cable and that the monitor is awake, then click **↻ Rescan**. The MacBook's built-in screen can't be controlled this way. |
 | **"Your monitor won't support setting changes like that"** | The monitor didn't answer over DDC/CI. 1) Turn DDC/CI on in the monitor's own menu (on Dell: **Menu → Others → DDC/CI → On**). 2) Connect the monitor directly instead of through a dock or adapter. 3) Try a USB-C or DisplayPort cable instead of HDMI. 4) Click **↻ Rescan**. |
 | A slider jumps back, or a message says **"The monitor kept … at …"** | The monitor refused the value in its current state. For example, Dell locks the colour preset while Game or Movie mode is on. |
 | Red/green/blue gain does nothing | Choose a **User** colour preset first. |
-| The extension shows an older version after updating | Click the reload icon on the extension's card in `chrome://extensions`. |
+| The extension shows an older version | Chrome updates extensions from the store by itself, usually within a few hours. A copy [loaded unpacked](#loading-the-extension-unpacked) needs the reload icon on its card in `chrome://extensions`. |
 
 **Checking from Terminal.** The helper can be run directly, which shows whether the problem is the monitor or the browser:
 
@@ -218,11 +210,11 @@ H="$HOME/Library/Application Support/DDCMonitorControl/ddc-host"
 
 ## Updating and uninstalling
 
-**Update:** pull the latest code, run `./scripts/install.sh` again, then click the reload icon on the extension's card in `chrome://extensions`.
+**Update:** the extension updates itself through the Chrome Web Store. To update the helper, get the latest code (`git pull`, or clone it again) and run `./scripts/install.sh`.
 
 **Uninstall:**
 
-1. In `chrome://extensions`, click **Remove** on DDC Monitor Control.
+1. Right-click the Monitor Control icon in Chrome's toolbar and choose **Remove from Chrome**, or click **Remove** on its card in `chrome://extensions`.
 2. Run:
 
    ```bash
@@ -310,14 +302,23 @@ native/build/ddc-host --mock=noddc    # a monitor that doesn't answer DDC/CI
 native/build/ddc-host --mock=none     # no external monitor
 ```
 
+### Loading the extension unpacked
+
+To try changes to the extension, load your working copy in place of the store version. The manifest's `key` is the store's public key, so both have the same extension ID and the helper accepts either, but Chrome can only have one of them at a time:
+
+1. In `chrome://extensions`, click **Remove** on the store version. Removing an extension deletes its saved settings, such as custom modes.
+2. Turn on **Developer mode** (switch in the top-right corner) and click **Load unpacked**.
+3. Choose the `extension` folder of your clone. In the folder picker, **⌘ Shift G** lets you paste a path.
+4. After changing files, click the reload icon on the extension's card.
+
+To go back, remove the unpacked copy and add the extension from the [Chrome Web Store](https://chromewebstore.google.com/detail/ddc-monitor-control/eglcnfgfmammkfcckcfndnhkephakjmf) again.
+
 ### End-to-end test in Chrome
 
 This test clicks through the real extension UI in Chrome and checks every result on the real monitor (modes, Undo, sliders, display mode and colour preset, input confirmation, custom modes, schedule), then restores your original picture:
 
-1. `INCLUDE_DEV=1 ./scripts/install.sh`
-2. Reload the extension in `chrome://extensions`.
-3. Open `chrome-extension://<extension ID>/dev/selftest.html`, using the ID the installer printed, and wait for **All 15 steps passed**.
-4. Run `./scripts/install.sh` again to remove the test pages from the installed copy.
+1. [Load the extension unpacked](#loading-the-extension-unpacked) from your clone's `extension` folder, which includes the test pages.
+2. Open `chrome-extension://<extension ID>/dev/selftest.html`, using the ID shown on the extension's card, and wait for **All 15 steps passed**.
 
 ### Publishing to the Chrome Web Store
 
