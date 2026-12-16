@@ -43,7 +43,9 @@ TEST(strings_escapes_and_unicode) {
 
 TEST(rejects_malformed_input) {
   const char *bad[] = {"", "{", "{\"a\":}", "[1,]", "{\"a\" 1}", "01", "1.", "-", "tru",
-                       "\"\\ud800\"", "\"\x01\"", "\"\xff\"", "[1] 2", "{\"a\":1,}", "nul"};
+                       "\"\\ud800\"", "\"\x01\"", "\"\xff\"", "[1] 2", "{\"a\":1,}", "nul",
+                       "1e+", "-01", "1e9999", "\"\\udc00\"", "\"\\ud800\\u0041\"",
+                       "\"\xc0\x80\"", "\"\xed\xa0\x80\"", "\"\xf4\x90\x80\x80\""};
   for (size_t i = 0; i < sizeof bad / sizeof *bad; i++) {
     const char *err = NULL;
     json_value *v = json_parse(bad[i], strlen(bad[i]), &err);
