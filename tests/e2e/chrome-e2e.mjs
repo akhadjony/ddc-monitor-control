@@ -6,7 +6,8 @@
 //
 //   node tests/e2e/chrome-e2e.mjs      (or: make e2e, which builds the helper first)
 //
-// CHROME_BIN picks the browser. Otherwise Chrome for Testing (stable) is downloaded once into
+// E2E_CHROME_BIN picks the browser (not CHROME_BIN: CI images set that to branded Chrome,
+// which cannot load the extension). Otherwise Chrome for Testing (stable) is downloaded once into
 // .cache/cft/<version>/. Branded Google Chrome 137+ ignores --load-extension, so use Chrome for
 // Testing or Chromium. On Windows, E2E_NM_KEYS="Chrome for Testing" (comma-separated; also
 // "Chrome", "Chromium") registers the host under only those registry keys, to find the one used.
@@ -54,7 +55,7 @@ function cftPlatform() {
   if (process.platform === 'darwin') return process.arch === 'arm64' ? 'mac-arm64' : 'mac-x64';
   if (process.platform === 'linux' && process.arch === 'x64') return 'linux64';
   if (IS_WIN) return 'win64';
-  throw new E2EError(`Chrome for Testing has no build for ${process.platform}-${process.arch}. Set CHROME_BIN.`);
+  throw new E2EError(`Chrome for Testing has no build for ${process.platform}-${process.arch}. Set E2E_CHROME_BIN.`);
 }
 
 function compareVersions(a, b) {
@@ -83,9 +84,9 @@ function unzip(zip, dir) {
 }
 
 async function chromeBinary() {
-  if (process.env.CHROME_BIN) {
-    if (!existsSync(process.env.CHROME_BIN)) throw new E2EError(`CHROME_BIN does not exist: ${process.env.CHROME_BIN}`);
-    return process.env.CHROME_BIN;
+  if (process.env.E2E_CHROME_BIN) {
+    if (!existsSync(process.env.E2E_CHROME_BIN)) throw new E2EError(`E2E_CHROME_BIN does not exist: ${process.env.E2E_CHROME_BIN}`);
+    return process.env.E2E_CHROME_BIN;
   }
   const platform = cftPlatform();
   const cacheRoot = join(ROOT, '.cache', 'cft');
