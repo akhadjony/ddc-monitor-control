@@ -69,12 +69,16 @@ static void lx_release(ddc_display *d) {
 
 /* ---- enumeration ---- */
 
-/* 1 if <root>/class/drm has any card<digits>-<name> entry, whatever its status. */
+/* 1 if <root>/class/drm has any card<digits>-<name> entry, whatever its status, or so many
+ * entries that the listing may be cut off: the blind fallback scan only runs when DRM is
+ * known to be absent, never on a guess. */
 static int has_drm_connectors(const linux_fs *fs, const char *root) {
-  char path[PATH_CAP], names[128][64];
+  enum { MAX_NAMES = 128 };
+  char path[PATH_CAP], names[MAX_NAMES][64];
   int len = snprintf(path, sizeof path, "%s/class/drm", root);
   if (len < 0 || (size_t)len >= sizeof path) return 0;
-  int n = fs->list_dir(fs->ctx, path, names, 128);
+  int n = fs->list_dir(fs->ctx, path, names, MAX_NAMES);
+  if (n >= MAX_NAMES) return 1;
   for (int i = 0; i < n; i++) {
     const char *p = names[i];
     if (strncmp(p, "card", 4) != 0) continue;

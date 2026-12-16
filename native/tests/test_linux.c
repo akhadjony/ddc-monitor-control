@@ -290,7 +290,7 @@ TEST(ignores_non_display_adapters) {
   CHECK(!linux_bus_name_ignored("NVIDIA i2c adapter 1 at 1:00.0"));
   CHECK(!linux_bus_name_ignored("i915 gmbus dpb"));
   CHECK(!linux_bus_name_ignored("AMDGPU DM i2c hw bus 0"));
-  CHECK(!linux_bus_name_ignored(""));
+  CHECK(linux_bus_name_ignored("")); /* an empty name cannot be vetted */
   CHECK(!linux_bus_name_ignored("SMB"));
 }
 
@@ -309,6 +309,16 @@ TEST(candidate_buses_ascending_without_ignored) {
   fake_fs none = {{DRM_BASE}, 1};
   linux_fs nfs = make_fs(&none);
   CHECK_EQ(linux_candidate_buses(&nfs, "/sys", buses, LINUX_MAX_BUSES), 0);
+
+  /* A name file that is empty or only whitespace cannot be vetted either. */
+  static const fs_entry blank[] = {
+      {"/sys/bus/i2c/devices/i2c-6/name", TEXT("\n"), NULL},
+      {"/sys/bus/i2c/devices/i2c-7/name", TEXT(""), NULL},
+      {NULL, NULL, 0, NULL},
+  };
+  fake_fs b = {{blank}, 1};
+  linux_fs bfs = make_fs(&b);
+  CHECK_EQ(linux_candidate_buses(&bfs, "/sys", buses, LINUX_MAX_BUSES), 0);
 }
 
 /* ---- B1.2: fake /dev/i2c ------------------------------------------------------------------ */
@@ -783,6 +793,33 @@ TEST(g_no_drm_connectors_scans_candidates) {
   }
 }
 
+/* /sys/class/drm lists more entries than one read holds, and the laptop panel is past the
+ * cut. A listing that may be cut off must not look like "no DRM", or the blind fallback scan
+ * would treat the panel's bus as an external monitor. */
+TEST(full_drm_listing_never_falls_back_to_a_blind_scan) {
+  static char paths[128][48];
+  static fs_entry filler[129];
+  for (int i = 0; i < 128; i++) {
+    snprintf(paths[i], sizeof paths[i], "/sys/class/drm/renderD%d/dev", 128 + i);
+    filler[i] = (fs_entry){paths[i], TEXT("226:128\n"), NULL};
+  }
+  filler[128] = (fs_entry){NULL, NULL, 0, NULL};
+  static const fs_entry panel_bus[] = {
+      {"/sys/bus/i2c/devices/i2c-1/name", TEXT("DPDDC-A\n"), NULL},
+      {NULL, NULL, 0, NULL},
+  };
+  static rig r;
+  static mock_monitor m;
+  fake_fs t = {{filler, CONN_EDP1, panel_bus}, 3};
+  rig_init(&r, &t);
+  mock_monitor_init_u3425we(&m);
+  fake_bus(&r.io, 1, LINUX_OPEN_OK, EDID_U3425WE, &m);
+  CHECK_EQ(rig_run(&r, DDC_MAX_DISPLAYS), 0);
+  CHECK_EQ(r.io.opens, 0);
+  check_safe(&r.io);
+  release_all(r.d, r.n);
+}
+
 /* Only a laptop panel and an empty port: no fallback scan, so no bus is touched. */
 TEST(internal_panel_only_touches_nothing) {
   static rig r;
@@ -936,6 +973,7 @@ int main(void) {
   RUN(f_different_edid_is_never_used);
   RUN(unopenable_candidates_report_the_reason);
   RUN(g_no_drm_connectors_scans_candidates);
+  RUN(full_drm_listing_never_falls_back_to_a_blind_scan);
   RUN(internal_panel_only_touches_nothing);
   RUN(each_bus_is_matched_once);
   RUN(sysfs_buses_are_not_candidates_for_others);

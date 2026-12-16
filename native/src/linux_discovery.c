@@ -147,7 +147,7 @@ int linux_bus_name_ignored(const char *name) {
       "SMBus", "Synopsys DesignWare", "i2c-designware", "AMDGPU SMU", "nvkm-",
       "Intel GPIO", "CCGx", "ELAN", "HID",
   };
-  if (!name) return 1;
+  if (!name || !*name) return 1; /* an empty name cannot be vetted */
   for (size_t i = 0; i < sizeof prefixes / sizeof prefixes[0]; i++) {
     size_t len = strlen(prefixes[i]);
     size_t k = 0;
