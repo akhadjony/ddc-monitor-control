@@ -8,6 +8,12 @@
 
 #define PATH_CAP 512
 
+/* out = a + "/" + b. Returns 0, or -1 if it does not fit (the path is then skipped). */
+static int path_join(char *out, size_t cap, const char *a, const char *b) {
+  int n = snprintf(out, cap, "%s/%s", a, b);
+  return n >= 0 && (size_t)n < cap ? 0 : -1;
+}
+
 /* Parses "<prefix><digits>" exactly; returns the number or -1. */
 static int parse_numbered(const char *name, const char *prefix) {
   size_t plen = strlen(prefix);
@@ -62,8 +68,8 @@ static int find_bus(const linux_fs *fs, const char *conn_dir) {
   char path[PATH_CAP], base[64];
 
   /* 1. ddc -> .../i2c-N (HDMI, DVI and VGA on i915, amdgpu, nouveau) */
-  snprintf(path, sizeof path, "%s/ddc", conn_dir);
-  if (fs->exists(fs->ctx, path) && fs->read_link_base(fs->ctx, path, base, sizeof base) == 0) {
+  if (path_join(path, sizeof path, conn_dir, "ddc") == 0 && fs->exists(fs->ctx, path) &&
+      fs->read_link_base(fs->ctx, path, base, sizeof base) == 0) {
     int bus = parse_numbered(base, "i2c-");
     if (bus >= 0) return bus;
   }
@@ -77,7 +83,7 @@ static int find_bus(const linux_fs *fs, const char *conn_dir) {
   int n = fs->list_dir(fs->ctx, conn_dir, names, 64);
   for (int i = 0; i < n; i++) {
     if (parse_numbered(names[i], "drm_dp_aux") < 0) continue;
-    snprintf(path, sizeof path, "%s/%s", conn_dir, names[i]);
+    if (path_join(path, sizeof path, conn_dir, names[i]) != 0) continue;
     bus = i2c_child(fs, path);
     if (bus >= 0) return bus;
   }
@@ -87,7 +93,7 @@ static int find_bus(const linux_fs *fs, const char *conn_dir) {
 int linux_list_connectors(const linux_fs *fs, const char *sysfs_root, linux_connector *out, int max) {
   if (!fs || !sysfs_root || !out || max <= 0) return 0;
   char drm[PATH_CAP];
-  snprintf(drm, sizeof drm, "%s/class/drm", sysfs_root);
+  if (path_join(drm, sizeof drm, sysfs_root, "class/drm") != 0) return 0;
 
   char entries[128][64];
   int n = fs->list_dir(fs->ctx, drm, entries, 128);
@@ -109,15 +115,17 @@ int linux_list_connectors(const linux_fs *fs, const char *sysfs_root, linux_conn
     if (!conn || is_built_in(conn) || strlen(conn) >= sizeof out->name) continue;
 
     char dir[PATH_CAP], path[PATH_CAP], status[32];
-    snprintf(dir, sizeof dir, "%s/%s", drm, entries[i]);
-    snprintf(path, sizeof path, "%s/status", dir);
-    if (read_text(fs, path, status, sizeof status) != 0 || strcmp(status, "connected") != 0) continue;
+    if (path_join(dir, sizeof dir, drm, entries[i]) != 0 ||
+        path_join(path, sizeof path, dir, "status") != 0 ||
+        read_text(fs, path, status, sizeof status) != 0 || strcmp(status, "connected") != 0)
+      continue;
 
     linux_connector *c = &out[count];
     memset(c, 0, sizeof *c);
     strcpy(c->name, conn);
-    snprintf(path, sizeof path, "%s/edid", dir);
-    long len = fs->read_file(fs->ctx, path, c->edid, sizeof c->edid);
+    long len = path_join(path, sizeof path, dir, "edid") == 0
+                   ? fs->read_file(fs->ctx, path, c->edid, sizeof c->edid)
+                   : -1;
     c->edid_len = len > 0 ? (size_t)len : 0;
     c->bus = find_bus(fs, dir);
     count++;
@@ -154,7 +162,7 @@ int linux_bus_name_ignored(const char *name) {
 int linux_candidate_buses(const linux_fs *fs, const char *sysfs_root, int *buses, int max) {
   if (!fs || !sysfs_root || !buses || max <= 0) return 0;
   char dir[PATH_CAP];
-  snprintf(dir, sizeof dir, "%s/bus/i2c/devices", sysfs_root);
+  if (path_join(dir, sizeof dir, sysfs_root, "bus/i2c/devices") != 0) return 0;
 
   char entries[256][64];
   int n = fs->list_dir(fs->ctx, dir, entries, 256);
@@ -162,10 +170,12 @@ int linux_candidate_buses(const linux_fs *fs, const char *sysfs_root, int *buses
   for (int i = 0; i < n; i++) {
     int bus = parse_numbered(entries[i], "i2c-");
     if (bus < 0) continue;
-    char path[PATH_CAP], name[128];
-    snprintf(path, sizeof path, "%s/%s/name", dir, entries[i]);
+    char adapter[PATH_CAP], path[PATH_CAP], name[128];
     /* An adapter without a readable name cannot be vetted, so it is left alone. */
-    if (read_text(fs, path, name, sizeof name) != 0 || linux_bus_name_ignored(name)) continue;
+    if (path_join(adapter, sizeof adapter, dir, entries[i]) != 0 ||
+        path_join(path, sizeof path, adapter, "name") != 0 ||
+        read_text(fs, path, name, sizeof name) != 0 || linux_bus_name_ignored(name))
+      continue;
 
     /* Insert in ascending order; when full, keep the lowest numbers. */
     int pos = count;
