@@ -154,6 +154,7 @@ static json_value *host_info(host *h) {
   json_value *result = json_new_object();
   json_object_set(result, "hostVersion", json_new_string(HOST_VERSION));
   json_object_set(result, "mock", json_new_bool(h->profile != REAL));
+  json_object_set(result, "platform", json_new_string(ddc_platform_name()));
   return result;
 }
 
@@ -172,6 +173,7 @@ static json_value *cmd_detect(host *h) {
     json_object_set(obj, "serialText", json_new_string(info->serial_text));
     json_object_set(obj, "year", json_new_number(info->year));
     json_object_set(obj, "ddc", json_new_bool(probe_display(h, i)));
+    if (info->issue[0]) json_object_set(obj, "issue", json_new_string(info->issue));
     json_array_append(list, obj);
   }
   json_value *result = host_info(h);

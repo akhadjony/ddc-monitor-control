@@ -6,6 +6,7 @@
 
     ],
     "hostVersion" : "1.0.0",
-    "mock" : true
+    "mock" : true,
+    "platform" : "macos"
   }
 }
