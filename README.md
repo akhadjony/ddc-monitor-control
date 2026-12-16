@@ -251,7 +251,7 @@ The extension isn't tied to one brand or model. It asks the monitor which settin
 | HDMI often works, but the built-in HDMI port on some Macs (notably the M1 Mac mini) may not pass DDC/CI, and some PC graphics drivers block it | Most TVs |
 | | Many docks and hubs, and all DisplayLink adapters (they block DDC/CI) |
 
-**Tested on:** Dell U3425WE over DisplayPort, MacBook Pro with M4 Pro, macOS 27.2, Chrome 158. Other monitors should work through the same standard but haven't been tested. Linux and Windows pass the automated tests against the simulated monitor. Reports are welcome.
+**Tested on:** Dell U3425WE over DisplayPort, MacBook Pro with M4 Pro, macOS 27.2, Chrome 158. Other monitors should work through the same standard but haven't been tested. Linux and Windows pass the automated tests against the simulated monitor; tests on real monitors follow the [hardware test checklist](docs/HARDWARE-TESTING.md). Reports are welcome.
 
 ---
 
@@ -293,6 +293,8 @@ $H = "$env:LOCALAPPDATA\DDCMonitorControl\ddc-host.exe"
 ```
 
 Codes are hex: `10` is brightness and `12` is contrast. The output shows them in decimal, as `16` and `18`.
+
+To test the helper on a real Linux or Windows computer step by step, follow the [hardware test checklist](docs/HARDWARE-TESTING.md).
 
 ---
 
@@ -390,8 +392,9 @@ scripts/              install.sh, uninstall.sh (macOS and Linux),
 tests/                Node tests (unit, integration with the helper, background worker, installers),
                       golden/ (the helper's expected output), e2e/ (Chrome end-to-end),
                       hardware.mjs (make hardware-test)
-docs/                 DDC-NOTES.md (protocol details, monitor quirks), README screenshot,
-                      webstore/ (store listing texts, images and checklist)
+docs/                 DDC-NOTES.md (protocol details, monitor quirks),
+                      HARDWARE-TESTING.md (real-monitor checklist for Linux and Windows),
+                      README screenshot, webstore/ (store listing texts, images and checklist)
 .github/workflows/    ci.yml (tests on macOS, Linux and Windows), release.yml (Windows helper build)
 PRIVACY.md            privacy policy (linked from the store listing)
 ```
@@ -432,7 +435,7 @@ This test clicks through the real extension UI in Chrome and checks every result
 1. [Load the extension unpacked](#loading-the-extension-unpacked) from your clone's `extension` folder, which includes the test pages.
 2. Open `chrome-extension://<extension ID>/dev/selftest.html`, using the ID shown on the extension's card, and wait for **All 15 steps passed**.
 
-The self-test expects a Dell U3425WE, the monitor the helper's simulator copies; on other monitors some steps fail. `make e2e` runs the same self-test in Chrome for Testing against the simulated monitor, so it needs no monitor.
+The self-test expects a Dell U3425WE, the monitor the helper's simulator copies; on other monitors some steps fail. `make e2e` runs the same self-test in Chrome for Testing against the simulated monitor, so it needs no monitor. For a real Linux or Windows computer, the [hardware test checklist](docs/HARDWARE-TESTING.md) covers installing, reading and changing a setting safely, the popup, the self-test and uninstalling.
 
 ### Publishing to the Chrome Web Store
 

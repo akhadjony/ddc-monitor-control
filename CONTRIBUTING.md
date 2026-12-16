@@ -66,6 +66,7 @@ The [Development section of the README](README.md#development) describes the pro
 5. Depending on what you changed, also run:
    - **The popup:** `make store-assets`, which re-renders the store screenshots, `make e2e`, and the end-to-end self-test in Chrome (see the README).
    - **Code that talks to the monitor:** `make hardware-test` if you have a DDC/CI monitor. It changes the picture for about 30 seconds, then restores it.
+   - **The Linux or Windows backend or installer:** the [hardware test checklist](docs/HARDWARE-TESTING.md) on a real computer with that system, if you have one.
 6. Open a pull request and describe what changed and how you tested it.
 
 ### Ground rules
