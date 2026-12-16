@@ -53,7 +53,7 @@ async function getState({ refresh = false } = {}) {
     return { status, error: errInfo(e), settings };
   }
   const { displays, hostVersion, mock } = detect;
-  const base = { displays, hostVersion, mock, settings };
+  const base = { displays, hostVersion, mock, platform: detect.platform ?? null, settings };
   if (!displays.length) return { ...base, status: 'no-display' };
   const display =
     displays.find((d) => d.key === settings.selectedDisplay && d.ddc) ?? displays.find((d) => d.ddc) ?? displays[0];

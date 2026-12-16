@@ -2,7 +2,7 @@ import { buildControls, codesForGroups, DISPLAY_MODES, GROUPS, hex, labelFor, LI
 import { CODES, MODES, monitorContext, PRESET_SETTLE_MS, summarize } from './lib/modes.js';
 import { periodAt } from './lib/schedule.js';
 import { ICONS } from './icons.js';
-import { INSTALL_HELPER_URL } from './lib/links.js';
+import { helpFor, issueText } from './lib/platform.js';
 
 /* ---------------- messaging ---------------- */
 
@@ -55,6 +55,7 @@ const state = {
   result: null, // { level, text }
   dragging: false,
   addingCustom: false,
+  os: undefined, // chrome.runtime.getPlatformInfo().os, read once
 };
 
 const $ = (id) => document.getElementById(id);
@@ -134,9 +135,20 @@ function confirmAction(guard, control, label) {
 
 /* ---------------- loading ---------------- */
 
+async function readOs() {
+  try {
+    const info = await chrome.runtime.getPlatformInfo();
+    if (info?.os) return info.os;
+  } catch {
+    /* stand-in pages (store images) have no getPlatformInfo */
+  }
+  return 'mac'; // the only OS earlier versions supported
+}
+
 async function loadState({ refresh = false } = {}) {
   setRefreshing(true);
   if (!state.data || refresh) renderStatus('loading');
+  if (state.os === undefined) state.os = await readOs();
   try {
     state.data = await api('getState', { refresh });
   } catch (e) {
@@ -333,25 +345,43 @@ function retryButton(label = 'Try again') {
   return h('button', { class: 'btn primary', onclick: () => loadState({ refresh: true }) }, icon('refresh'), label);
 }
 
+/** Text and {code} parts (lib/platform.js) as DOM children. */
+function richText(parts) {
+  return (Array.isArray(parts) ? parts : [parts]).map((p) => (typeof p === 'string' ? p : h('code', {}, p.code)));
+}
+
+/** Help for this OS. An OS without its own help only gets past the no-host view if a helper
+ * answered, so it falls back to the Linux tips, which name no OS. */
+const osHelp = () => helpFor(state.os) ?? helpFor('linux');
+
 function viewNoHost() {
+  const help = helpFor(state.os);
+  if (!help) {
+    return h(
+      'div',
+      { class: 'state' },
+      icon('plug', 'big bad'),
+      h('h2', {}, 'This computer isn’t supported'),
+      h('p', {}, 'DDC Monitor Control works on macOS (Apple Silicon), Linux and Windows. ChromeOS can’t run the helper app it needs.'),
+    );
+  }
   return h(
     'div',
     { class: 'state' },
     icon('plug', 'big bad'),
     h('h2', {}, state.data.error?.code === 'HOST_FORBIDDEN' ? 'Helper app needs updating' : 'Helper app not installed'),
-    h('p', {}, 'Chrome can’t talk to a monitor by itself. A small, free helper app on your Mac does the DDC/CI work.'),
+    h('p', {}, `Chrome can’t talk to a monitor by itself. A small, free helper app ${help.where} does the DDC/CI work.`),
     state.data.error?.code === 'HOST_FORBIDDEN'
       ? h('p', {}, 'The helper is installed but was set up for a different copy of this extension. Get the latest version from GitHub and run its installer again.')
       : h(
           'ol',
           {},
-          h('li', {}, 'Open the install guide and download the project.'),
-          h('li', {}, 'In Terminal, run ', h('code', {}, './scripts/install.sh'), ' in the project folder.'),
+          help.installSteps.map((step) => h('li', {}, richText(step))),
           h('li', {}, 'Come back here and click ', h('b', {}, 'Try again'), '.'),
         ),
-    h('a', { class: 'btn', href: INSTALL_HELPER_URL, target: '_blank', rel: 'noopener' }, icon('external'), 'Open the install guide'),
+    h('a', { class: 'btn', href: help.installUrl, target: '_blank', rel: 'noopener' }, icon('external'), 'Open the install guide'),
     retryButton(),
-    h('p', { class: 'fine' }, 'Works on Apple Silicon Macs (M1 or later) only.'),
+    h('p', { class: 'fine' }, help.note),
   );
 }
 
@@ -361,13 +391,14 @@ function viewNoDisplay() {
     { class: 'state' },
     icon('monitor', 'big'),
     h('h2', {}, 'No external monitor found'),
-    h('p', {}, 'Connect a monitor with a USB-C, Thunderbolt or DisplayPort cable, then try again.'),
+    h('p', {}, osHelp().noDisplay),
     retryButton(),
   );
 }
 
 function viewNoDdc() {
   const name = state.data.display?.name || 'This monitor';
+  const issue = issueText(state.data.display?.issue);
   return h(
     'div',
     { class: 'state' },
@@ -377,9 +408,8 @@ function viewNoDdc() {
     h(
       'ul',
       {},
-      h('li', {}, 'DDC/CI may be switched off in the monitor menu (often under Others → DDC/CI).'),
-      h('li', {}, 'Docks and DisplayLink adapters often block DDC/CI. Try a direct cable.'),
-      h('li', {}, "The built-in HDMI port on some Macs does not pass DDC/CI. Try USB-C or DisplayPort."),
+      issue && h('li', {}, richText(issue)),
+      osHelp().noDdcTips.map((tip) => h('li', {}, tip)),
     ),
     retryButton('Check again'),
   );
