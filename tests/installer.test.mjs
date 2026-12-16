@@ -81,7 +81,8 @@ function checkInstallOutput(r) {
   const out = r.stdout + r.stderr;
   assert.equal(r.status, 0, out);
   assert.match(r.stdout, /simulated monitor/, 'test mode checks the helper with --mock');
-  assert.match(r.stdout, /name: "DELL U3425WE"/);
+  assert.match(r.stdout, /^ +name: "DELL U3425WE"$/m);
+  assert.match(r.stdout, /^ +ddc: true$/m, 'the summary has no trailing JSON commas');
   assert.match(r.stdout, /Extension ID: eglcnfgfmammkfcckcfndnhkephakjmf/);
 }
 

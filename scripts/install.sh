@@ -238,10 +238,10 @@ fi
 
 if [[ "$TEST_MODE" == "1" ]]; then
   echo "› Checking the helper against its simulated monitor (test mode)"
-  "$DEST/ddc-host" --mock --cli detect | sed -nE 's/.*"(name|ddc)" : (.*),?$/    \1: \2/p'
+  "$DEST/ddc-host" --mock --cli detect | sed -nE 's/.*"(name|ddc)" : (.*[^,]),?$/    \1: \2/p'
 else
   echo "› Checking the helper can see your monitor"
-  "$DEST/ddc-host" --cli detect | sed -nE 's/.*"(name|ddc)" : (.*),?$/    \1: \2/p'
+  "$DEST/ddc-host" --cli detect | sed -nE 's/.*"(name|ddc)" : (.*[^,]),?$/    \1: \2/p'
 fi
 
 cat <<EOF
