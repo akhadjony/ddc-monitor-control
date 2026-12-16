@@ -5,6 +5,7 @@ keys/
 # Build output
 native/build/
 dist/
+.cache/
 
 # Dependencies (none today, but keep them out if added)
 node_modules/

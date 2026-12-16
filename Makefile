@@ -1,4 +1,4 @@
-.PHONY: all test native-test js-test hardware-test install uninstall icons webstore store-assets
+.PHONY: all test native-test js-test e2e hardware-test install uninstall icons webstore store-assets
 
 all:
 	$(MAKE) -C native
@@ -11,6 +11,10 @@ native-test:
 
 js-test: all
 	node --test 'tests/*.test.mjs'
+
+# Chrome for Testing runs the in-Chrome self-test against the simulated monitor; no monitor changes.
+e2e: all
+	node tests/e2e/chrome-e2e.mjs
 
 # Changes the real monitor's picture for ~30 s, then restores the original values.
 hardware-test: all
