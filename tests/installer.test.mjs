@@ -130,7 +130,8 @@ test('Linux: follows XDG dirs and registers every browser that is there', { skip
   const s = sandbox();
   try {
     const config = join(s.dir, 'xdg-config');
-    const data = join(s.dir, 'xdg-data');
+    // Quotes, a backslash and a space must survive into the manifest's JSON path.
+    const data = join(s.dir, 'xdg "data" \\ dir');
     const present = ['chromium', 'BraveSoftware/Brave-Browser', 'vivaldi'];
     for (const b of present) mkdirSync(join(config, b), { recursive: true });
     const env = { XDG_CONFIG_HOME: config, XDG_DATA_HOME: data, INCLUDE_DEV: '1' };
@@ -190,10 +191,42 @@ test('Linux: --setup-i2c in test mode never calls sudo', { skip: skipLinux }, ()
   try {
     mkdirSync(join(s.home, '.config', 'google-chrome'), { recursive: true });
     const r = s.run('install.sh', ['--setup-i2c']);
-    assert.equal(r.status, 0, r.stdout + r.stderr);
+    // Test mode refuses every system command, as a denied sudo would: the setup must say it
+    // is incomplete and fail, not advise a restart that cannot help.
+    assert.notEqual(r.status, 0, r.stdout + r.stderr);
     assert.match(r.stderr, /test mode/);
+    assert.match(r.stderr, /I²C setup is incomplete/);
+    assert.doesNotMatch(r.stdout, /Restart the computer/);
     assert.equal(s.sudoCalls(), '', 'sudo is never called');
-    assert.ok(!existsSync(join(s.home, '.local', 'share', 'DDCMonitorControl', '.i2c-setup')));
+    for (const kind of ['modules', 'udev']) {
+      assert.ok(!existsSync(join(s.home, '.local', 'share', `.ddc-monitor-control-i2c.${kind}`)), kind);
+    }
+  } finally {
+    s.cleanup();
+  }
+});
+
+test('Linux: --remove-i2c-setup keeps its records when removal is refused', { skip: skipLinux }, () => {
+  requireHost();
+  const s = sandbox();
+  try {
+    mkdirSync(join(s.home, '.config', 'google-chrome'), { recursive: true });
+    assert.equal(s.run('install.sh').status, 0);
+    // Records as a successful --setup-i2c leaves them; they live outside the helper folder.
+    const share = join(s.home, '.local', 'share');
+    const stamps = ['modules', 'udev'].map((k) => join(share, `.ddc-monitor-control-i2c.${k}`));
+    for (const f of stamps) writeFileSync(f, '');
+
+    const plain = s.run('uninstall.sh');
+    assert.equal(plain.status, 0, plain.stdout + plain.stderr);
+    assert.match(plain.stdout, /--remove-i2c-setup/, 'a plain uninstall says the I²C setup is still there');
+    for (const f of stamps) assert.ok(existsSync(f), 'a plain uninstall keeps the records');
+
+    const r = s.run('uninstall.sh', ['--remove-i2c-setup']);
+    assert.notEqual(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stderr, /again/);
+    assert.equal(s.sudoCalls(), '', 'sudo is never called');
+    for (const f of stamps) assert.ok(existsSync(f), 'records stay until their file is removed');
   } finally {
     s.cleanup();
   }

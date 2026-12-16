@@ -32,6 +32,7 @@ case "$(uname -s)" in
       esac
     done
     DEST="${XDG_DATA_HOME:-$HOME/.local/share}/DDCMonitorControl"
+    I2C_RECORD="${DEST%/*}/.ddc-monitor-control-i2c" # written by install.sh --setup-i2c
     CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}"
     for browser in google-chrome google-chrome-beta google-chrome-unstable chromium \
                    BraveSoftware/Brave-Browser microsoft-edge microsoft-edge-beta microsoft-edge-dev vivaldi; do
@@ -41,7 +42,7 @@ case "$(uname -s)" in
         echo "› Unregistered helper from $browser"
       fi
     done
-    if [[ -f "$DEST/.i2c-setup" ]]; then had_i2c_setup=1; fi
+    if [[ -f "$I2C_RECORD.modules" || -f "$I2C_RECORD.udev" ]]; then had_i2c_setup=1; fi
     ;;
   *)
     echo 'Use scripts\uninstall.ps1 on Windows.' >&2
@@ -59,14 +60,36 @@ if [[ $remove_i2c_setup -eq 1 ]]; then
     echo "› No I²C setup from install.sh --setup-i2c was found; nothing else to remove."
   else
     SUDO=""; [[ $EUID -ne 0 ]] && SUDO=sudo
-    if [[ "$TEST_MODE" == "1" ]]; then
-      echo "  (test mode: not running sudo)" >&2
-    else
-      ${SUDO:+"$SUDO"} rm -f /etc/modules-load.d/ddc-monitor-control.conf /etc/udev/rules.d/60-ddc-monitor-control.rules &&
-        echo "› Removed the I²C setup files" || echo "  ! Could not remove the I²C setup files" >&2
-      ${SUDO:+"$SUDO"} udevadm control --reload-rules || echo "  ! Could not reload udev rules" >&2
+    # Runs a command as root. Test runs refuse instead, as a denied sudo would.
+    as_root() {
+      if [[ "$TEST_MODE" == "1" ]]; then
+        echo "  (test mode: skipping system command $*)" >&2
+        return 1
+      fi
+      ${SUDO:+"$SUDO"} "$@"
+    }
+    failed=0
+    # Each record is removed only once its file is gone, so a failed attempt can be retried.
+    for pair in modules:/etc/modules-load.d/ddc-monitor-control.conf \
+                udev:/etc/udev/rules.d/60-ddc-monitor-control.rules; do
+      kind="${pair%%:*}" file="${pair#*:}"
+      [[ -f "$I2C_RECORD.$kind" ]] || continue
+      if as_root rm -f "$file"; then
+        rm -f "$I2C_RECORD.$kind"
+        echo "› Removed $file"
+      else
+        echo "  ! Could not remove $file" >&2
+        failed=1
+      fi
+    done
+    as_root udevadm control --reload-rules || echo "  ! Could not reload udev rules" >&2
+    if [[ $failed -eq 1 ]]; then
+      echo "Some I²C setup files are still there. Fix the errors above, then run  ./scripts/uninstall.sh --remove-i2c-setup  again." >&2
+      exit 1
     fi
   fi
+elif [[ $had_i2c_setup -eq 1 ]]; then
+  echo "› The I²C setup from install.sh --setup-i2c is still in place. To remove it too, run  ./scripts/uninstall.sh --remove-i2c-setup"
 fi
 # The curly quotes are meant as text.
 # shellcheck disable=SC1111

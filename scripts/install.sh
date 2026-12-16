@@ -60,6 +60,9 @@ if [[ "$OS" == "macos" ]]; then
 else
   DEST="${XDG_DATA_HOME:-$HOME/.local/share}/DDCMonitorControl"
   CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}"
+  # Records of the system files --setup-i2c wrote (.modules, .udev). They sit next to $DEST,
+  # not inside it, so uninstall.sh --remove-i2c-setup still finds them after a plain uninstall.
+  I2C_RECORD="${DEST%/*}/.ddc-monitor-control-i2c"
 fi
 
 # Privileged commands run directly as root (e.g. in a container without sudo), else via sudo.
@@ -134,11 +137,15 @@ else
 fi
 
 manifest() {
+  # JSON needs backslashes and double quotes in the path escaped.
+  local path="$DEST/ddc-host"
+  path=${path//\\/\\\\}
+  path=${path//\"/\\\"}
   cat <<EOF
 {
   "name": "$HOST_NAME",
   "description": "DDC Monitor Control helper",
-  "path": "$DEST/ddc-host",
+  "path": "$path",
   "type": "stdio",
   "allowed_origins": ["chrome-extension://$EXT_ID/"]
 }
@@ -184,7 +191,7 @@ fi
 # cards. Each step reports its own failure and the rest still run (modprobe and udevadm often
 # fail inside containers).
 setup_i2c() {
-  local wrote=0
+  local failed=0
   echo "› Setting up I²C access"
   echo "  The helper talks to monitors over the graphics card's I²C channels. This loads the"
   echo "  i2c-dev driver now and at every boot, and adds a udev rule that lets the logged-in"
@@ -196,21 +203,26 @@ setup_i2c() {
   fi
   if as_root mkdir -p "$(dirname "$MODULES_CONF")" && printf 'i2c-dev\n' | as_root tee "$MODULES_CONF" >/dev/null; then
     echo "  Wrote $MODULES_CONF"
-    wrote=1
+    touch "$I2C_RECORD.modules"
   else
     echo "  ! Could not write $MODULES_CONF" >&2
+    failed=1
   fi
   if as_root mkdir -p "$(dirname "$UDEV_RULES")" &&
      printf '%s\n' "$UDEV_RULE_DISPLAY" "$UDEV_RULE_OTHER_DISPLAY" | as_root tee "$UDEV_RULES" >/dev/null; then
     echo "  Wrote $UDEV_RULES"
-    wrote=1
+    touch "$I2C_RECORD.udev"
   else
     echo "  ! Could not write $UDEV_RULES" >&2
+    failed=1
   fi
   if ! { as_root udevadm control --reload-rules && as_root udevadm trigger --subsystem-match=i2c-dev; }; then
     echo "  ! Could not reload udev rules (udevadm failed). They apply after a restart." >&2
   fi
-  if [[ $wrote -eq 1 ]]; then touch "$DEST/.i2c-setup"; fi
+  if [[ $failed -eq 1 ]]; then
+    echo "I²C setup is incomplete. Fix the errors above, then run  ./scripts/install.sh --setup-i2c  again." >&2
+    return 1
+  fi
 }
 
 # Says what to do when no /dev/i2c-N exists or none is readable and writable by this user.
@@ -238,10 +250,14 @@ fi
 
 if [[ "$TEST_MODE" == "1" ]]; then
   echo "› Checking the helper against its simulated monitor (test mode)"
-  "$DEST/ddc-host" --mock --cli detect | sed -nE 's/.*"(name|ddc)" : (.*[^,]),?$/    \1: \2/p'
+  detected="$("$DEST/ddc-host" --mock --cli detect)"
 else
   echo "› Checking the helper can see your monitor"
-  "$DEST/ddc-host" --cli detect | sed -nE 's/.*"(name|ddc)" : (.*[^,]),?$/    \1: \2/p'
+  detected="$("$DEST/ddc-host" --cli detect)"
+fi
+printf '%s\n' "$detected" | sed -nE 's/.*"(name|ddc|issue)" : (.*[^,]),?$/    \1: \2/p'
+if [[ "$OS" == "linux" && $SETUP_I2C -eq 0 && "$detected" =~ I2C_PERMISSION|I2C_DEV_MISSING ]]; then
+  echo "› A monitor needs I²C access. Run  ./scripts/install.sh --setup-i2c  (asks for your password once)."
 fi
 
 cat <<EOF
