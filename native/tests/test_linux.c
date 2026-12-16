@@ -671,9 +671,9 @@ TEST(d_address_busy) {
 }
 TEST(open_error_is_no_bus) { expect_issue(LINUX_OPEN_ERROR, 0, "NO_I2C_BUS"); }
 
-TEST(sysfs_bus_without_valid_edid_gets_no_ddc) {
-  const uint8_t *bad[] = {NOT_EDID, EDID_BADSUM, NULL};
-  for (int i = 0; i < 3; i++) {
+TEST(sysfs_bus_without_matching_valid_edid_gets_no_ddc) {
+  const uint8_t *bad[] = {NOT_EDID, EDID_BADSUM, NULL, EDID_OTHER};
+  for (size_t i = 0; i < sizeof bad / sizeof bad[0]; i++) {
     static rig r;
     static mock_monitor m;
     fake_fs t = {{DRM_BASE, CONN_DP1}, 2};
@@ -931,7 +931,7 @@ int main(void) {
   RUN(c_permission_denied);
   RUN(d_address_busy);
   RUN(open_error_is_no_bus);
-  RUN(sysfs_bus_without_valid_edid_gets_no_ddc);
+  RUN(sysfs_bus_without_matching_valid_edid_gets_no_ddc);
   RUN(e_nvidia_bus_matched_by_edid);
   RUN(f_different_edid_is_never_used);
   RUN(unopenable_candidates_report_the_reason);

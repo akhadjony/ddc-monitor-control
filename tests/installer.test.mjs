@@ -183,7 +183,7 @@ test('Linux: warns that Flatpak and Snap browsers cannot start the helper', { sk
   }
 });
 
-test('Linux: --setup-i2c in test mode never calls sudo', { skip: skipLinux || (process.getuid?.() === 0 && 'runs as root') }, () => {
+test('Linux: --setup-i2c in test mode never calls sudo', { skip: skipLinux }, () => {
   requireHost();
   const s = sandbox();
   try {

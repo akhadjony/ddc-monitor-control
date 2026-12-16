@@ -67,8 +67,8 @@ SUDO=""; [[ $EUID -ne 0 ]] && SUDO=sudo
 
 # Runs a command as root. Test runs never use sudo.
 as_root() {
-  if [[ -n "$SUDO" && "$TEST_MODE" == "1" ]]; then
-    echo "  (test mode: not running  sudo $*)" >&2
+  if [[ "$TEST_MODE" == "1" ]]; then
+    echo "  (test mode: skipping system command $*)" >&2
     return 1
   fi
   ${SUDO:+"$SUDO"} "$@"

@@ -59,7 +59,7 @@ if [[ $remove_i2c_setup -eq 1 ]]; then
     echo "› No I²C setup from install.sh --setup-i2c was found; nothing else to remove."
   else
     SUDO=""; [[ $EUID -ne 0 ]] && SUDO=sudo
-    if [[ -n "$SUDO" && "$TEST_MODE" == "1" ]]; then
+    if [[ "$TEST_MODE" == "1" ]]; then
       echo "  (test mode: not running sudo)" >&2
     else
       ${SUDO:+"$SUDO"} rm -f /etc/modules-load.d/ddc-monitor-control.conf /etc/udev/rules.d/60-ddc-monitor-control.rules &&

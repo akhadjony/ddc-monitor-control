@@ -134,7 +134,7 @@ static int match_bus(const linux_io *io, const linux_connector *c, candidate *ca
  * with *handle open, or an issue code with nothing left open. *edid_ok says whether edid
  * holds a valid EDID read from the bus. */
 static const char *attach(const linux_io *io, int bus, int *handle, uint8_t edid[EDID_BLOCK],
-                          int *edid_ok) {
+                          int *edid_ok, const uint8_t *expected) {
   *edid_ok = 0;
   linux_open_result r = io->open_bus(io->ctx, bus, handle);
   if (r == LINUX_OPEN_MISSING) return "I2C_DEV_MISSING";
@@ -145,6 +145,8 @@ static const char *attach(const linux_io *io, int bus, int *handle, uint8_t edid
   int e = linux_read_edid(io, *handle, edid);
   if (e == EDID_BUSY) issue = "I2C_BUSY";
   else if (e != 0) issue = "NO_I2C_BUS"; /* not a monitor we can vouch for: leave 0x37 alone */
+  /* A hotplug can change the monitor between discovery and opening the bus. */
+  else if (expected && memcmp(expected, edid, EDID_BLOCK) != 0) issue = "NO_I2C_BUS";
   else {
     *edid_ok = 1;
     int busy = 0;
@@ -175,12 +177,12 @@ static void add_display(const linux_io *io, const ddc_display_ops *ops, int bus,
                         const char *issue, const uint8_t *sysfs_edid, ddc_display *out, int *count) {
   uint8_t bus_edid[EDID_BLOCK];
   int edid_ok = 0, handle = -1;
-  if (!issue) issue = attach(io, bus, &handle, bus_edid, &edid_ok);
 
   edid_info check;
   const uint8_t *identity = NULL;
   if (sysfs_edid && edid_parse(sysfs_edid, EDID_BLOCK, &check) == 0) identity = sysfs_edid;
-  else if (edid_ok) identity = bus_edid;
+  if (!issue) issue = attach(io, bus, &handle, bus_edid, &edid_ok, identity);
+  if (!identity && edid_ok) identity = bus_edid;
 
   ddc_display *d = &out[*count];
   memset(d, 0, sizeof *d);
