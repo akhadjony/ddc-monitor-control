@@ -24,9 +24,9 @@ Change your external monitor's brightness, colour, picture modes and more over D
 Control your external monitor's own settings from Chrome: brightness, contrast, colour preset, display mode, input, volume and more, without reaching for the buttons on the monitor.
 
 BEFORE YOU INSTALL
-• Works only on Apple Silicon Macs (M1, M2, M3, M4 and later) with macOS 12 or later. It does not work on Intel Macs, Windows, Linux or ChromeOS.
-• Needs a small, free, open-source helper app on your Mac, because browsers can't talk to monitor hardware by themselves. The extension shows you how to install it.
-• Your monitor must support DDC/CI (most monitors from the last ten years do). The MacBook's built-in screen, Apple Studio Display / Pro Display XDR and most TVs can't be controlled. Many docks and all DisplayLink adapters block DDC/CI.
+• Works on Apple Silicon Macs (M1, M2, M3, M4 and later) with macOS 12 or later, on Linux, and on Windows 10 and 11. It does not work on Intel Macs or ChromeOS.
+• Needs a small, free, open-source helper app on your computer, because browsers can't talk to monitor hardware by themselves. The extension shows you how to install it.
+• Your monitor must support DDC/CI (most monitors from the last ten years do). Built-in laptop screens, Apple Studio Display / Pro Display XDR and most TVs can't be controlled. Many docks and all DisplayLink adapters block DDC/CI.
 
 PICTURE MODES, DAY AND NIGHT
 • Coding, Gaming, Movie, Reading and Photo & Design, each with a Day and a Night version.
@@ -42,7 +42,7 @@ ALL OF YOUR MONITOR'S SETTINGS
 • Live readings: refresh rate, firmware version and more.
 
 PRIVATE BY DESIGN
-• No account, no tracking, no ads, no network requests. Your settings stay on your Mac.
+• No account, no tracking, no ads, no network requests. Your settings stay on your computer.
 
 GETTING STARTED
 1. Add this extension to Chrome.
@@ -79,7 +79,7 @@ Regenerate them with `make store-assets` after changing the UI.
 **Single purpose description**
 
 ```
-Lets the user view and change their external monitor's hardware settings (brightness, contrast, colour preset, display mode, input and similar) from Chrome, through a companion helper app on the Mac, including ready-made day and night picture modes.
+Lets the user view and change their external monitor's hardware settings (brightness, contrast, colour preset, display mode, input and similar) from Chrome, through a companion helper app on the computer, including ready-made day and night picture modes.
 ```
 
 **Permission justifications**
@@ -131,12 +131,15 @@ https://github.com/akhadjony/ddc-monitor-control/blob/main/PRIVACY.md
 ## Test instructions (for the reviewer)
 
 ```
-This extension controls external monitors over DDC/CI and needs its open-source helper app, which runs only on Apple Silicon Macs.
+This extension controls external monitors over DDC/CI and needs its open-source helper app, which runs on Apple Silicon Macs, Linux and Windows 10/11.
 
 Without the helper (any computer): the popup shows "Helper app not installed" with a link to the install guide and a Try again button. That is the expected behaviour.
 
-With the helper (Apple Silicon Mac + external monitor with DDC/CI):
-1. Clone https://github.com/akhadjony/ddc-monitor-control and run ./scripts/install.sh (needs Apple's command line tools: xcode-select --install).
+With the helper (a supported computer + external monitor with DDC/CI):
+1. Install the helper: https://github.com/akhadjony/ddc-monitor-control#installation
+   Mac: clone the repository and run ./scripts/install.sh (needs Apple's command line tools: xcode-select --install).
+   Windows: download the repository as a ZIP, extract it and double-click scripts\install-windows.cmd.
+   Linux: clone the repository and run ./scripts/install.sh (needs gcc and make).
 2. Open the popup: the monitor's name appears with "DDC/CI connected".
 3. Modes tab: click Day or Night under a mode; the monitor's picture changes. "Undo last mode change" restores it.
 4. Picture tab: move the Brightness slider; the monitor follows.
