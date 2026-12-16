@@ -89,6 +89,11 @@ jobs:
         if: runner.os != 'Windows'
         run: make test
 
+      - name: Check PowerShell scripts
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Invoke-ScriptAnalyzer -Path scripts -Recurse -Severity Error -EnableExit
+
       - name: Run Windows tests
         if: runner.os == 'Windows'
         shell: msys2 {0}
