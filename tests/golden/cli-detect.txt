@@ -1,0 +1,21 @@
+{
+  "id" : 1,
+  "ok" : true,
+  "result" : {
+    "displays" : [
+      {
+        "ddc" : true,
+        "index" : 0,
+        "key" : "MOCK-DEL-41537",
+        "name" : "DELL U3425WE",
+        "productId" : 41537,
+        "serial" : 1234,
+        "serialText" : "MOCK",
+        "vendor" : "DEL",
+        "year" : 2024
+      }
+    ],
+    "hostVersion" : "1.0.0",
+    "mock" : true
+  }
+}

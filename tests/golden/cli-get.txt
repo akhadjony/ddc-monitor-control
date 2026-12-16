@@ -1,0 +1,23 @@
+{
+  "id" : 1,
+  "ok" : true,
+  "result" : {
+    "values" : {
+      "16" : {
+        "code" : 16,
+        "current" : 60,
+        "max" : 100,
+        "type" : 0
+      },
+      "18" : {
+        "code" : 18,
+        "current" : 75,
+        "max" : 100,
+        "type" : 0
+      },
+      "153" : {
+        "error" : "UNSUPPORTED"
+      }
+    }
+  }
+}
