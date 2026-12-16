@@ -67,6 +67,21 @@ TEST(commands) {
   host_destroy(h);
 }
 
+TEST(invalid_requests_leave_brightness_unchanged) {
+  host *h = host_create("u3425we");
+  send_request(h, "{\"cmd\":\"set\\u0000x\",\"code\":16,\"value\":1}", "UNKNOWN_COMMAND");
+  send_request(h, "{\"cmd\":\"set\",\"display\":\"MOCK-DEL-41537\\u0000x\",\"code\":16,\"value\":1}",
+               "NO_DISPLAY");
+  send_request(h, "{\"cmd\":\"set\",\"code\":16,\"value\":65536}", "BAD_ARGUMENT");
+  send_request(h, "{\"cmd\":\"set\",\"code\":16,\"value\":-1}", "BAD_ARGUMENT");
+  send_request(h, "{\"cmd\":\"set\",\"code\":16,\"value\":\"1\"}", "BAD_ARGUMENT");
+  send_request(h, "{\"cmd\":\"getMany\",\"codes\":[16,null]}", "BAD_ARGUMENT");
+  json_value *r = send_request(h, "{\"cmd\":\"get\",\"code\":16}", NULL);
+  CHECK_EQ(json_number(json_object_get(result(r), "current")), 60);
+  json_free(r);
+  host_destroy(h);
+}
+
 TEST(other_profiles) {
   host *h = host_create("none");
   json_value *r = send_request(h, "{\"cmd\":\"detect\"}", NULL);
@@ -87,6 +102,7 @@ TEST(other_profiles) {
 
 int main(void) {
   RUN(commands);
+  RUN(invalid_requests_leave_brightness_unchanged);
   RUN(other_profiles);
   return CHECK_SUMMARY();
 }
