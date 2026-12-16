@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -21,13 +22,16 @@ function registered(key) {
 
 test('Windows installer registers the helper and uninstall removes it', {
   skip: process.platform !== 'win32',
-}, () => {
+}, async () => {
   const tmp = mkdtempSync(join(tmpdir(), 'ddc install-'));
   const dir = join(tmp, 'DDCMonitorControl');
   const env = { ...process.env, LOCALAPPDATA: tmp };
-  function run(script, ...args) {
-    const result = spawnSync('powershell', [...flags, '-File', `scripts/${script}.ps1`, ...args],
+  function attempt(script, ...args) {
+    return spawnSync('powershell', [...flags, '-File', `scripts/${script}.ps1`, ...args],
       { env, encoding: 'utf8' });
+  }
+  function run(script, ...args) {
+    const result = attempt(script, ...args);
     assert.equal(result.status, 0, result.error?.message || result.stderr || result.stdout);
   }
 
@@ -55,6 +59,25 @@ test('Windows installer registers the helper and uninstall removes it', {
     assert.ok(existsSync(manifest.path));
     const detected = execFileSync(manifest.path, ['--mock', '--cli', 'detect'], { encoding: 'utf8' });
     assert.equal(JSON.parse(detected).result.displays[0].name, 'DELL U3425WE');
+
+    // While a browser runs the helper, Windows locks the .exe. Reinstall and uninstall must
+    // stop with a clear message, and uninstall must leave the registration in place.
+    const running = spawn(manifest.path, [], { stdio: ['pipe', 'ignore', 'ignore'] });
+    try {
+      await once(running, 'spawn');
+      for (const script of ['install', 'uninstall']) {
+        const args = script === 'install' ? ['-HostExe', 'native/build/ddc-host.exe'] : [];
+        const r = attempt(script, ...args);
+        assert.notEqual(r.status, 0, `${script} succeeded while the helper was running`);
+        assert.match(r.stdout + r.stderr, /Quit every browser/, script);
+      }
+      for (const key of keys) assert.equal(registered(key), true, 'registration kept');
+      assert.ok(existsSync(manifest.path), 'helper kept');
+    } finally {
+      running.stdin.end(); // the helper exits at the end of its input
+      if (running.exitCode === null) await once(running, 'exit');
+    }
+
     run('uninstall');
     for (const key of keys) assert.equal(registered(key), false);
     assert.equal(existsSync(dir), false);

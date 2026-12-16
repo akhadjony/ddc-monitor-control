@@ -64,7 +64,12 @@ try {
     $source = (Get-Item -LiteralPath $HostExe).FullName
     [void][IO.Directory]::CreateDirectory($dest)
     if ($source -ne $installed) {
-        Copy-Item -LiteralPath $source -Destination $installed -Force
+        try {
+            Copy-Item -LiteralPath $source -Destination $installed -Force
+        } catch {
+            # Chrome keeps the helper running while the extension is open, and Windows locks it.
+            throw "Cannot replace $installed because it is in use. Quit every browser that uses the helper, then run this again. $_"
+        }
     }
 } finally {
     if ($temp -and (Test-Path -LiteralPath $temp)) {
