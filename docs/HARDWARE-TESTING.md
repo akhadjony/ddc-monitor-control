@@ -31,7 +31,7 @@ After the release, leave out `--branch akhadjony/multi-os-support`.
 
 **Expected:** lines starting with `›`, among them `› Registered helper for google-chrome` and `› Checking the helper can see your monitor`, then your monitor's `name` and `ddc: true`, and `Done. Extension ID: eglcnfgfmammkfcckcfndnhkephakjmf`.
 
-If the installer says the I²C driver isn't loaded, or that this user may not open the I²C channels, read what `./scripts/install.sh --setup-i2c` does first. It asks for your password through `sudo`, loads the `i2c-dev` driver now and at every boot, and adds a udev rule that lets the logged-in user open the I²C channels of graphics cards. If the computer isn't yours, ask its owner. If you agree, run it, restart if it says so (otherwise log out and back in), and go on.
+If the installer says the I²C driver isn't loaded, that this user may not open the I²C channels, or that a monitor needs I²C access (`I2C_DEV_MISSING` or `I2C_PERMISSION` in its scan), read what `./scripts/install.sh --setup-i2c` does first. It asks for your password through `sudo`, loads the `i2c-dev` driver now and at every boot, and adds a udev rule that lets the logged-in user open the I²C channels of graphics cards. If the computer isn't yours, ask its owner. If you agree, run it, restart if it says so (otherwise log out and back in), and go on.
 
 Then point a shell variable at the installed helper. The commands below use it:
 
@@ -123,7 +123,7 @@ Use your own numbers. If the original brightness is 60, set 61 and then 60 again
 "$helper" --cli get 10
 ```
 
-**Expected:** each `set` answers with `"verified" : true` and a `readback` whose `current` is the value you set. The picture brightens by one step, then goes back. The final `get` shows the original value. If not, set it back from the monitor's menu and stop.
+**Expected:** each `set` answers with `"verified" : true` and a `readback` whose `current` is the value you set. Brightness changes by one step (down, if it started at `max`), then goes back. The final `get` shows the original value. If not, set it back from the monitor's menu and stop.
 
 ### 5. The extension popup
 
@@ -135,7 +135,7 @@ Use your own numbers. If the original brightness is 60, set 61 and then 60 again
 
 ### 6. In-Chrome self-test (Dell U3425WE only)
 
-**Skip this step on any other monitor.** The self-test checks this exact model and changes several picture settings.
+**Skip this step on any other monitor.** The self-test checks this exact model and changes several picture settings. First check that `detect` shows `"name" : "DELL U3425WE"` exactly. If the name differs, write it down for the report and skip this step: the self-test would still change picture settings after the name check fails.
 
 1. Write down the monitor's picture (preset) mode, colour preset, brightness, contrast and sharpness from its menu.
 2. In the same Chrome profile, open `chrome-extension://eglcnfgfmammkfcckcfndnhkephakjmf/dev/selftest.html`.
@@ -226,7 +226,7 @@ As in the [Linux step](#6-in-chrome-self-test-dell-u3425we-only). **Skip it on a
 
 ### 7. Uninstall
 
-1. Remove the unpacked extension in `chrome://extensions` and close Chrome.
+1. Remove the unpacked extension in `chrome://extensions` and quit Chrome completely. If Chrome's icon is still in the taskbar's notification area, right-click it and choose **Exit**. While Chrome runs the helper, Windows won't let the uninstaller remove it.
 2. In PowerShell, from the project folder:
 
    ```powershell
@@ -241,7 +241,7 @@ As in the [Linux step](#6-in-chrome-self-test-dell-u3425we-only). **Skip it on a
 
 For each computer, send:
 
-- the commit you tested: `git rev-parse --short HEAD` (or the ZIP's date, for a ZIP);
+- the commit you tested: `git rev-parse --short HEAD` in the project folder (on Windows, run it in the MSYS2 UCRT64 terminal if plain PowerShell has no `git`), or the ZIP's date, for a ZIP;
 - the operating system and version, the Chrome version (from `chrome://version`) and the graphics card and driver;
 - the monitor model, and the cable or dock;
 - which steps passed, failed or were skipped, and whether the picture was restored;

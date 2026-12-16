@@ -106,9 +106,9 @@ cd ddc-monitor-control
 ./scripts/install.sh
 ```
 
-This script builds the helper, installs it into `~/.local/share/DDCMonitorControl/` (or `$XDG_DATA_HOME/DDCMonitorControl/`) with a copy of the extension for development, registers it with Chrome, Chromium, Brave, Microsoft Edge and Vivaldi if their settings folders exist, checks that you can reach the monitor's I²C channels, and does a quick scan for monitors.
+This script builds the helper, installs it into `~/.local/share/DDCMonitorControl/` (or `$XDG_DATA_HOME/DDCMonitorControl/`) with a copy of the extension for development, registers it with Chrome, Chromium, Brave, Microsoft Edge and Vivaldi if their settings folders exist, checks whether you can open the I²C devices, and does a quick scan for monitors.
 
-**I²C access.** Linux reaches the monitor through `/dev/i2c-*` devices. If the installer says the I²C driver isn't loaded, or that this user may not open the I²C channels, run it once more with `--setup-i2c`:
+**I²C access.** Linux reaches the monitor through `/dev/i2c-*` devices. If the installer says the I²C driver isn't loaded, that this user may not open the I²C channels, or that a monitor needs I²C access (its scan shows `I2C_DEV_MISSING` or `I2C_PERMISSION`), run it once more with `--setup-i2c`:
 
 ```bash
 ./scripts/install.sh --setup-i2c
@@ -147,7 +147,7 @@ The helper lives in its own folder, so you can delete the extracted folder after
 
 ```bash
 pacman -S --needed make mingw-w64-ucrt-x86_64-gcc
-cd /c/path/to/ddc-monitor-control   # your copy of the project
+cd "/c/path/to/ddc-monitor-control" # your copy of the project; keep the quotes if it has spaces
 make -C native                      # builds native/build/ddc-host.exe
 ```
 
@@ -264,10 +264,10 @@ The extension isn't tied to one brand or model. It asks the monitor which settin
 | **This computer isn't supported** | The helper runs on macOS (Apple Silicon), Linux and Windows. ChromeOS can't run it. |
 | **No external monitor** | Check the cable and that the monitor is awake, then click **↻ Rescan**. Built-in laptop screens can't be controlled this way. On Linux with the NVIDIA proprietary driver, the helper finds monitors only through their I²C channels, so also check the I²C setup and the driver options under [Install on Linux](#install-on-linux). |
 | **"Your monitor won't support setting changes like that"** | The monitor didn't answer over DDC/CI. 1) Turn DDC/CI on in the monitor's own menu (on Dell: **Menu → Others → DDC/CI → On**). 2) Connect the monitor directly instead of through a dock or adapter. 3) Try a USB-C or DisplayPort cable instead of HDMI. 4) Click **↻ Rescan**. On Linux and Windows, the popup may list a more specific reason first; see the rows below. |
-| **Linux:** "Linux has not loaded its I²C driver" (`detect` shows `"issue" : "I2C_DEV_MISSING"`) | The `i2c-dev` driver isn't loaded, so `/dev/i2c-*` doesn't exist. Run `./scripts/install.sh --setup-i2c` once (it loads the driver now and at every boot), then click **Check again**. `sudo modprobe i2c-dev` loads it until the next restart only. |
+| **Linux:** "Linux has not loaded its I²C driver" (`detect` shows `"issue" : "I2C_DEV_MISSING"`) | The helper couldn't open this monitor's `/dev/i2c-N`: usually the `i2c-dev` driver isn't loaded, so the device doesn't exist. Run `./scripts/install.sh --setup-i2c` once (it loads the driver now and at every boot), then click **Check again**. `sudo modprobe i2c-dev` loads it until the next restart only. |
 | **Linux:** "This user may not open the monitor's I²C channel" (`I2C_PERMISSION`) | Run `./scripts/install.sh --setup-i2c` once, then log out and back in. |
 | **Linux:** "Another program is using the monitor's I²C channel" (`I2C_BUSY`) | Another program or a kernel driver holds the monitor's address on that channel. Close other monitor tools and click **Check again**. |
-| **Linux:** "No I²C channel was found for this monitor" (`NO_I2C_BUS`) | The helper couldn't find an I²C channel that returns this monitor's identity (EDID), so it doesn't talk to the monitor at all. With the NVIDIA proprietary driver, set the driver options under [Install on Linux](#install-on-linux). Otherwise try another port or cable, and connect the monitor directly. |
+| **Linux:** "No I²C channel was found for this monitor" (`NO_I2C_BUS`) | The helper couldn't find or open an I²C channel that returns this monitor's identity (EDID), or couldn't reach the monitor's DDC/CI address on it, so it doesn't talk to the monitor at all. With the NVIDIA proprietary driver, set the driver options under [Install on Linux](#install-on-linux). Otherwise try another port or cable, and connect the monitor directly. |
 | **Windows:** "Windows did not give access to this monitor's DDC/CI channel" (`NO_PHYSICAL_MONITOR`) | Windows found the monitor but gave the helper no DDC/CI handle for it. Try another cable or port (DisplayPort or USB-C rather than HDMI), and connect the monitor directly instead of through a dock. |
 | A slider jumps back, or a message says **"The monitor kept … at …"** | The monitor refused the value in its current state. For example, Dell locks the colour preset while Game or Movie mode is on. |
 | Red/green/blue gain does nothing | Choose a **User** colour preset first. |
@@ -301,6 +301,8 @@ To test the helper on a real Linux or Windows computer step by step, follow the 
 ## Updating and uninstalling
 
 **Update:** the extension updates itself through the Chrome Web Store. To update the helper on macOS or Linux, get the latest code (`git pull`, or clone it again) and run `./scripts/install.sh`. On Windows, download a new ZIP and double-click `scripts\install-windows.cmd` again; it fetches the helper from the latest release.
+
+Before updating or uninstalling the helper, quit every browser that uses it: while the extension is open, the browser keeps the helper running, and Windows won't let the installer replace or remove it.
 
 **Uninstall:**
 
