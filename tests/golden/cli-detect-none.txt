@@ -5,7 +5,7 @@
     "displays" : [
 
     ],
-    "hostVersion" : "1.0.0",
+    "hostVersion" : "1.1.0",
     "mock" : true,
     "platform" : "macos"
   }

@@ -25,7 +25,7 @@ TEST(commands) {
   host *h = host_create("u3425we");
   json_value *r = send_request(h, "{\"cmd\":\"ping\",\"id\":\"abc\"}", NULL);
   CHECK_STR(json_string(json_object_get(r, "id"), NULL), "abc");
-  CHECK_STR(json_string(json_object_get(result(r), "hostVersion"), NULL), "1.0.0");
+  CHECK_STR(json_string(json_object_get(result(r), "hostVersion"), NULL), HOST_VERSION);
   CHECK(json_bool(json_object_get(result(r), "mock")));
   json_free(r);
 

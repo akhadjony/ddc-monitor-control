@@ -7,7 +7,7 @@
       "result": {
         "mock": true,
         "platform": "macos",
-        "hostVersion": "1.0.0"
+        "hostVersion": "1.1.0"
       },
       "id": 1,
       "ok": true
@@ -34,7 +34,7 @@
         ],
         "mock": true,
         "platform": "macos",
-        "hostVersion": "1.0.0"
+        "hostVersion": "1.1.0"
       },
       "id": 2,
       "ok": true
@@ -436,7 +436,7 @@
       "result": {
         "mock": true,
         "platform": "macos",
-        "hostVersion": "1.0.0"
+        "hostVersion": "1.1.0"
       },
       "id": "string-id",
       "ok": true

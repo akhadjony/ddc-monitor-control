@@ -4,7 +4,7 @@
 
 #include "json.h"
 
-#define HOST_VERSION "1.0.0"
+#define HOST_VERSION "1.1.0"
 
 typedef struct host host;
 
