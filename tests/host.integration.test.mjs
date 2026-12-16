@@ -62,10 +62,10 @@ test('closes cleanly on an oversized frame', async () => {
   const s = hostSession(['--mock']);
   const head = Buffer.alloc(4);
   head.writeUInt32LE(10 * 1024 * 1024);
+  const exited = new Promise((resolve) => s.port.proc.once('exit', resolve));
   const r = await s.raw(head);
   assert.equal(r.error.code, 'BAD_MESSAGE');
-  const code = await new Promise((resolve) => s.port.proc.on('exit', resolve));
-  assert.equal(code, 1);
+  assert.equal(await exited, 1);
 });
 
 test('a monitor without DDC/CI is detected as unsupported', async () => {
