@@ -28,7 +28,17 @@ jobs:
           - os: macos-26
             node: 24
             package: true
+          - os: ubuntu-24.04
+            node: 22
+          - os: ubuntu-24.04-arm
+            node: 24
+          - os: windows-2025
+            node: 22
     steps:
+      - name: Preserve LF in CLI golden files
+        if: runner.os == 'Windows'
+        run: git config --global core.autocrlf false
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -38,15 +48,48 @@ jobs:
           node-version: ${{ matrix.node }}
 
       - name: Show the environment
+        if: runner.os == 'macOS'
         run: |
           test "$(uname -m)" = arm64 || { echo "Not an Apple Silicon runner"; exit 1; }
           sw_vers
           clang --version | head -1
           node --version
 
+      - name: Install Linux build and packaging tools
+        if: runner.os == 'Linux'
+        run: sudo apt-get install -y build-essential zip unzip rsync
+
+      - name: Show Linux environment
+        if: runner.os == 'Linux'
+        run: |
+          uname -a
+          cc --version
+          node --version
+
+      - uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2.34.0
+        if: runner.os == 'Windows'
+        with:
+          msystem: UCRT64
+          path-type: inherit
+          install: make mingw-w64-ucrt-x86_64-gcc
+
+      - name: Show Windows environment
+        if: runner.os == 'Windows'
+        shell: msys2 {0}
+        run: |
+          uname -a
+          cc --version
+          node --version
+
       # C protocol tests (AddressSanitizer + UBSan), then all Node tests, including
       # integration tests that run the real helper against its simulated monitor.
       - name: Run tests
+        if: runner.os != 'Windows'
+        run: make test
+
+      - name: Run Windows tests
+        if: runner.os == 'Windows'
+        shell: msys2 {0}
         run: make test
 
       - name: Build the Chrome Web Store package
