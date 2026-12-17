@@ -2,37 +2,10 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "ddc.h"
+#include "display.h"
 #include "mock_monitor.h"
 
-static int g_failed = 0, g_passed = 0;
-
-#define CHECK(cond)                                                       \
-  do {                                                                    \
-    if (cond) g_passed++;                                                 \
-    else {                                                                \
-      g_failed++;                                                         \
-      fprintf(stderr, "  FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond);   \
-    }                                                                     \
-  } while (0)
-
-#define CHECK_EQ(a, b)                                                                     \
-  do {                                                                                     \
-    long _a = (long)(a), _b = (long)(b);                                                   \
-    if (_a == _b) g_passed++;                                                              \
-    else {                                                                                 \
-      g_failed++;                                                                          \
-      fprintf(stderr, "  FAIL %s:%d: %s == %s (%ld != %ld)\n", __FILE__, __LINE__, #a, #b, _a, _b); \
-    }                                                                                      \
-  } while (0)
-
-#define TEST(name) static void name(void)
-#define RUN(name)                      \
-  do {                                 \
-    int before = g_failed;             \
-    name();                            \
-    printf("%s %s\n", g_failed == before ? "ok  " : "FAIL", #name); \
-  } while (0)
+#include "check.h"
 
 /* ---- protocol ---- */
 
@@ -241,7 +214,35 @@ TEST(default_timing_waits_between_steps) {
   CHECK_EQ(m.slept_us, 60000);
 }
 
+TEST(display_keys) {
+  ddc_display_info info = {.vendor = "DEL", .product_id = 41537, .serial = 1234};
+  ddc_display_make_key(&info, 2);
+  CHECK_STR(info.key, "DEL-41537-1234");
+  info.serial = 0;
+  ddc_display_make_key(&info, 2);
+  CHECK_STR(info.key, "DEL-41537-port2");
+  info = (ddc_display_info){0};
+  ddc_display_make_key(&info, 0);
+  CHECK_STR(info.key, "UNK-0-port0");
+}
+
+TEST(raw_display_ops) {
+  mock_monitor m;
+  mock_monitor_init_u3425we(&m);
+  ddc_display d = {.ops = &DDC_RAW_DISPLAY_OPS, .transport = mock_monitor_transport(&m),
+                   .timing = DDC_FAST_TIMING};
+  ddc_vcp_value v;
+  CHECK_EQ(d.ops->get_vcp(&d, 0x10, &v), DDC_OK);
+  CHECK_EQ(v.current, 60);
+  CHECK_EQ(d.ops->set_vcp(&d, 0x10, 33), DDC_OK);
+  CHECK_EQ(d.ops->get_vcp(&d, 0x10, &v), DDC_OK);
+  CHECK_EQ(v.current, 33);
+  ddc_display_release(&d);
+}
+
 int main(void) {
+  RUN(display_keys);
+  RUN(raw_display_ops);
   RUN(builds_get_vcp_packet);
   RUN(builds_set_vcp_packet);
   RUN(builds_caps_request);
@@ -260,6 +261,5 @@ int main(void) {
   RUN(reads_full_capabilities_in_fragments);
   RUN(caps_truncates_to_buffer);
   RUN(default_timing_waits_between_steps);
-  printf("\n%d checks passed, %d failed\n", g_passed, g_failed);
-  return g_failed ? 1 : 0;
+  return CHECK_SUMMARY();
 }

@@ -7,9 +7,54 @@ Protocol details and monitor quirks behind the helper (`native/`). This is usefu
 - Each external display port appears in the IOKit registry as a `DCPAVServiceProxy` whose `Location` is `External`. `IOAVServiceCreateWithService()` turns it into an `IOAVService`.
 - I²C goes through `IOAVServiceWriteI2C()` / `IOAVServiceReadI2C()` with chip address **0x37** and data address **0x51**. These are private APIs, so a macOS update could change them.
 - Pairing a port with a monitor name: when walking the IOService plane, the framebuffer entry (`IOMobileFramebufferShim` / `AppleCLCD2`) carrying `DisplayAttributes.ProductAttributes` (name, vendor, product, serial, year) is always visited before the `DCPAVServiceProxy` of the same port.
-- A display's key is `VENDOR-PRODUCT-SERIAL`, or `VENDOR-PRODUCT-portN` when the monitor reports serial 0.
+- A display's key is `VENDOR-PRODUCT-SERIAL`, or `VENDOR-PRODUCT-portN` when the monitor reports serial 0. Linux and Windows use the same format, with the three numbers taken from the monitor's EDID (manufacturer ID, product code and serial number).
 
-See `native/src/iokit_displays.c`.
+See `native/src/platform_macos.c`.
+
+## Reaching the monitor on Linux
+
+- **Finding monitors.** Each connector is a `/sys/class/drm/card<N>-<connector>` entry. The helper takes the ones whose `status` reads `connected`, skips built-in panels (`eDP-*`, `LVDS-*`, `DSI-*`), and reads the monitor's EDID from the connector's `edid` file.
+- **Finding the connector's I²C bus,** in this order:
+  1. the `ddc` symlink, which points at `i2c-N` (HDMI, DVI and VGA on i915, amdgpu and nouveau);
+  2. an `i2c-N` child (DisplayPort AUX);
+  3. an `i2c-N` inside a `drm_dp_aux<k>` child.
+- **EDID matching.** When sysfs names no bus, the helper reads the EDID at address 0x50 on each candidate bus and takes the first one whose 128-byte base block equals the connector's EDID. A bus that sysfs gives to another connector is never a candidate. If sysfs has no DRM connectors at all (the NVIDIA proprietary driver without kernel modesetting), every candidate bus that returns a valid EDID becomes a monitor, named from that EDID.
+- **Ignored adapters.** Candidates come from `/sys/bus/i2c/devices/i2c-N`. An adapter whose `name` starts with one of these (ignoring case) is never a display bus, so it is never opened: `SMBus`, `Synopsys DesignWare`, `i2c-designware`, `AMDGPU SMU`, `nvkm-`, `Intel GPIO`, `CCGx`, `ELAN`, `HID`. Neither is an adapter whose name can't be read.
+- **Safety.** On `/dev/i2c-N` the helper selects 0x50 with `I2C_SLAVE` (never `I2C_SLAVE_FORCE`), writes the single offset byte `0x00` and reads 128 bytes. Only when the header (`00 FF FF FF FF FF FF 00`) and checksum are valid, and the EDID still matches the connector's (a hotplug can swap monitors), does it select 0x37 on that same open handle. It writes nothing else to 0x50 and selects no other address. `native/tests/test_linux.c` checks these rules against a fake bus.
+- **The 0x51 prefix.** On macOS, `IOAVServiceWriteI2C()` takes 0x51 as a separate data address. `/dev/i2c-N` has no such argument, so the helper puts `0x51` in front of every packet it writes to 0x37. Packets, replies and timing are otherwise the same as on macOS.
+- **Issue codes.** A display that can't be reached because of the setup gets an `issue` in `detect`, `ddc` is `false`, and the helper sends it nothing:
+
+  | Code | Cause |
+  |---|---|
+  | `I2C_DEV_MISSING` | Opening `/dev/i2c-N` fails with `ENOENT`, `ENODEV` or `ENXIO`: the `i2c-dev` driver isn't loaded. |
+  | `I2C_PERMISSION` | Opening it fails with `EACCES` or `EPERM`. |
+  | `I2C_BUSY` | `I2C_SLAVE` fails with `EBUSY` at 0x50 or 0x37: a kernel driver has claimed the address. |
+  | `NO_I2C_BUS` | No bus matched the monitor, the bus returned no valid EDID or a different one, or selecting 0x37 failed. When matching failed because candidate buses couldn't be opened, the code is `I2C_PERMISSION` or `I2C_DEV_MISSING` instead. |
+
+- **Access.** `./scripts/install.sh --setup-i2c` writes `i2c-dev` to `/etc/modules-load.d/ddc-monitor-control.conf`, and a udev rule to `/etc/udev/rules.d/60-ddc-monitor-control.rules` that tags `i2c-dev` devices on PCI display controllers (class `0x030000` or `0x038000`) with `uaccess`, so the logged-in user can open them without joining a group.
+
+See `native/src/linux_discovery.c`, `native/src/linux_i2c.c` and `native/src/platform_linux.c`.
+
+## Reaching the monitor on Windows
+
+- **Dxva2.** `EnumDisplayMonitors` lists the desktop's monitors, and `GetPhysicalMonitorsFromHMONITOR` gives a handle for each physical monitor behind one. Reads and writes go through `GetVCPFeatureAndVCPFeatureReply` and `SetVCPFeature`, and the capabilities string through `GetCapabilitiesStringLength` and `CapabilitiesRequestAndCapabilitiesReply`. Windows builds the packets and handles checksums and timing itself, so `native/src/ddc.c` isn't used. The helper strips the capabilities reply's trailing NUL and whitespace.
+- **Identity lookup.** Dxva2 doesn't say which monitor a handle belongs to. The helper asks `QueryDisplayConfig` for the active display paths and matches the nth physical monitor of a GDI device (such as `\\.\DISPLAY1`) to the nth active path whose source has that GDI name. The path's target gives the output technology, the monitor's friendly name and its device path. SetupAPI then finds the monitor interface with that device path (compared ignoring case) and reads the `EDID` value from its registry key, which gives vendor, product, serial and year as on Linux. Without a valid EDID the vendor is `UNK`, and the name falls back to the friendly name, then the physical monitor's description, then "External display N". A monitor without a matching path is left out.
+- **Built-in panels.** Paths whose output technology is INTERNAL (`0x80000000`), LVDS (6), DISPLAYPORT_EMBEDDED (11) or UDI_EMBEDDED (13) are skipped.
+- **No handle.** A monitor for which Windows gives no physical-monitor handle is listed with `issue` `NO_PHYSICAL_MONITOR` and `ddc` `false`.
+- **Type inversion.** Dxva2's `MC_VCP_CODE_TYPE` is the opposite of the DDC/CI type byte: `MC_MOMENTARY` is 0 and `MC_SET_PARAMETER` is 1, while in a DDC/CI reply 0 means set parameter and 1 momentary. The helper converts it, so `type` means the same on every platform.
+- **Error mapping.** After a failed call, `GetLastError()` becomes one of the helper's error codes:
+
+  | Win32 error | Helper error |
+  |---|---|
+  | `ERROR_GRAPHICS_DDCCI_VCP_NOT_SUPPORTED` | `UNSUPPORTED` |
+  | `ERROR_GRAPHICS_DDCCI_INVALID_MESSAGE_CHECKSUM` | `CHECKSUM` |
+  | `ERROR_GRAPHICS_DDCCI_INVALID_DATA`, `ERROR_GRAPHICS_DDCCI_MONITOR_RETURNED_INVALID_TIMING_STATUS_BYTE`, `ERROR_GRAPHICS_DDCCI_INVALID_MESSAGE_COMMAND`, `ERROR_GRAPHICS_DDCCI_INVALID_MESSAGE_LENGTH` | `BAD_REPLY` |
+  | `ERROR_GRAPHICS_INVALID_PHYSICAL_MONITOR_HANDLE`, `ERROR_GRAPHICS_MONITOR_NO_LONGER_EXISTS` | `NO_DISPLAY` |
+  | anything else, such as `ERROR_GEN_FAILURE` or the I²C transmit and receive errors | `IO` |
+
+  `IO`, `CHECKSUM`, `BAD_REPLY` and `BUSY` failures are tried up to three times in all, 50 ms apart.
+
+See `native/src/platform_windows.c` and `native/src/win_logic.c`.
 
 ## Wire format
 
@@ -42,7 +87,7 @@ Replies start with the display address 0x6E and a length byte:
 
 **Capabilities** come back as opcode `0xE3` replies: a 2-byte offset followed by a fragment of the capabilities string. The checksum sits right after the fragment, so it's found by length, not at the end of the read buffer. Keep requesting at increasing offsets until a fragment is empty. The Dell U3425WE sends **26-byte** fragments (437 bytes in total).
 
-**Timing** (see `DDC_DEFAULT_TIMING` in `native/src/ddc.c`): each request is written twice, 10 ms apart, then the reply is read after 50 ms. After a Set the helper waits 50 ms. A busy or garbled reply (bad checksum or length) is retried up to 4 times, 20 ms apart.
+**Timing** on macOS and Linux (see `DDC_DEFAULT_TIMING` in `native/src/ddc.c`; on Windows, Dxva2 does its own): each request is written twice, 10 ms apart, then the reply is read after 50 ms. After a Set the helper waits 50 ms. A busy or garbled reply (bad checksum or length) is retried up to 4 times, 20 ms apart.
 
 ## Dell U3425WE quirks
 

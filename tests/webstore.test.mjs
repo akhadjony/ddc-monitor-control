@@ -9,7 +9,9 @@ import { REPO_URL, INSTALL_HELPER_URL, PRIVACY_URL } from '../extension/lib/link
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const manifest = JSON.parse(readFileSync(new URL('../extension/manifest.json', import.meta.url), 'utf8'));
 
-test('store package leaves out the manifest key and the self-test pages', () => {
+test('store package leaves out the manifest key and the self-test pages', {
+  skip: process.platform === 'win32' && 'packaging runs on macOS/Linux',
+}, () => {
   const out = execFileSync('./scripts/package-webstore.sh', { cwd: ROOT }).toString();
   const zip = /Built (.+\.zip)/.exec(out)[1];
   const files = execFileSync('unzip', ['-Z1', zip]).toString().trim().split('\n');

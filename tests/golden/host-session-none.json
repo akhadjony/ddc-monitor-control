@@ -1,0 +1,388 @@
+[
+  {
+    "request": {
+      "cmd": "ping"
+    },
+    "response": {
+      "result": {
+        "mock": true,
+        "platform": "macos",
+        "hostVersion": "1.1.0"
+      },
+      "id": 1,
+      "ok": true
+    }
+  },
+  {
+    "request": {
+      "cmd": "detect"
+    },
+    "response": {
+      "result": {
+        "displays": [],
+        "mock": true,
+        "platform": "macos",
+        "hostVersion": "1.1.0"
+      },
+      "id": 2,
+      "ok": true
+    }
+  },
+  {
+    "request": {
+      "cmd": "capabilities"
+    },
+    "response": {
+      "error": {
+        "message": "No external display found",
+        "code": "NO_DISPLAY"
+      },
+      "id": 3,
+      "ok": false
+    }
+  },
+  {
+    "request": {
+      "cmd": "capabilities"
+    },
+    "response": {
+      "error": {
+        "message": "No external display found",
+        "code": "NO_DISPLAY"
+      },
+      "id": 4,
+      "ok": false
+    }
+  },
+  {
+    "request": {
+      "cmd": "capabilities",
+      "refresh": true
+    },
+    "response": {
+      "error": {
+        "message": "No external display found",
+        "code": "NO_DISPLAY"
+      },
+      "id": 5,
+      "ok": false
+    }
+  },
+  {
+    "request": {
+      "cmd": "get",
+      "code": 16
+    },
+    "response": {
+      "error": {
+        "message": "No external display found",
+        "code": "NO_DISPLAY"
+      },
+      "id": 6,
+      "ok": false
+    }
+  },
+  {
+    "request": {
+      "cmd": "get",
+      "code": 153
+    },
+    "response": {
+      "error": {
+        "message": "No external display found",
+        "code": "NO_DISPLAY"
+      },
+      "id": 7,
+      "ok": false
+    }
+  },
+  {
+    "request": {
+      "cmd": "get",
+      "code": 300
+    },
+    "response": {
+      "error": {
+        "message": "No external display found",
+        "code": "NO_DISPLAY"
+      },
+      "id": 8,
+      "ok": false
+    }
+  },
+  {
+    "request": {
+      "cmd": "get",
+      "code": 16.5
+    },
+    "response": {
+      "error": {
+        "message": "No external display found",
+        "code": "NO_DISPLAY"
+      },
+      "id": 9,
+      "ok": false
+    }
+  },
+  {
+    "request": {
+      "cmd": "getMany",
+      "codes": [
+        16,
+        18,
+        20,
+        96,
+        153,
+        220
+      ]
+    },
+    "response": {
+      "error": {
+        "message": "No external display found",
+        "code": "NO_DISPLAY"
+      },
+      "id": 10,
+      "ok": false
+    }
+  },
+  {
+    "request": {
+      "cmd": "getMany",
+      "codes": "x"
+    },
+    "response": {
+      "error": {
+        "message": "No external display found",
+        "code": "NO_DISPLAY"
+      },
+      "id": 11,
+      "ok": false
+    }
+  },
+  {
+    "request": {
+      "cmd": "getMany",
+      "codes": [
+        1,
+        "a"
+      ]
+    },
+    "response": {
+      "error": {
+        "message": "No external display found",
+        "code": "NO_DISPLAY"
+      },
+      "id": 12,
+      "ok": false
+    }
+  },
+  {
+    "request": {
+      "cmd": "set",
+      "code": 16,
+      "value": 42
+    },
+    "response": {
+      "error": {
+        "message": "No external display found",
+        "code": "NO_DISPLAY"
+      },
+      "id": 13,
+      "ok": false
+    }
+  },
+  {
+    "request": {
+      "cmd": "set",
+      "code": 16,
+      "value": 43,
+      "verify": true
+    },
+    "response": {
+      "error": {
+        "message": "No external display found",
+        "code": "NO_DISPLAY"
+      },
+      "id": 14,
+      "ok": false
+    }
+  },
+  {
+    "request": {
+      "cmd": "set",
+      "code": 223,
+      "value": 1,
+      "verify": true
+    },
+    "response": {
+      "error": {
+        "message": "No external display found",
+        "code": "NO_DISPLAY"
+      },
+      "id": 15,
+      "ok": false
+    }
+  },
+  {
+    "request": {
+      "cmd": "set",
+      "code": 220,
+      "value": 5,
+      "verify": true
+    },
+    "response": {
+      "error": {
+        "message": "No external display found",
+        "code": "NO_DISPLAY"
+      },
+      "id": 16,
+      "ok": false
+    }
+  },
+  {
+    "request": {
+      "cmd": "getMany",
+      "codes": [
+        20,
+        220
+      ]
+    },
+    "response": {
+      "error": {
+        "message": "No external display found",
+        "code": "NO_DISPLAY"
+      },
+      "id": 17,
+      "ok": false
+    }
+  },
+  {
+    "request": {
+      "cmd": "set",
+      "code": 16,
+      "value": -1
+    },
+    "response": {
+      "error": {
+        "message": "No external display found",
+        "code": "NO_DISPLAY"
+      },
+      "id": 18,
+      "ok": false
+    }
+  },
+  {
+    "request": {
+      "cmd": "set",
+      "code": 16,
+      "value": 70000
+    },
+    "response": {
+      "error": {
+        "message": "No external display found",
+        "code": "NO_DISPLAY"
+      },
+      "id": 19,
+      "ok": false
+    }
+  },
+  {
+    "request": {
+      "cmd": "get",
+      "code": 16,
+      "display": 0
+    },
+    "response": {
+      "error": {
+        "message": "No external display found",
+        "code": "NO_DISPLAY"
+      },
+      "id": 20,
+      "ok": false
+    }
+  },
+  {
+    "request": {
+      "cmd": "get",
+      "code": 16,
+      "display": "MOCK-DEL-41537"
+    },
+    "response": {
+      "error": {
+        "message": "No external display found",
+        "code": "NO_DISPLAY"
+      },
+      "id": 21,
+      "ok": false
+    }
+  },
+  {
+    "request": {
+      "cmd": "get",
+      "code": 16,
+      "display": "NOPE"
+    },
+    "response": {
+      "error": {
+        "message": "No external display found",
+        "code": "NO_DISPLAY"
+      },
+      "id": 22,
+      "ok": false
+    }
+  },
+  {
+    "request": {
+      "cmd": "get",
+      "code": 16,
+      "display": 5
+    },
+    "response": {
+      "error": {
+        "message": "No external display found",
+        "code": "NO_DISPLAY"
+      },
+      "id": 23,
+      "ok": false
+    }
+  },
+  {
+    "request": {
+      "cmd": "launch"
+    },
+    "response": {
+      "error": {
+        "message": "Unknown cmd: launch",
+        "code": "UNKNOWN_COMMAND"
+      },
+      "id": 24,
+      "ok": false
+    }
+  },
+  {
+    "request": {},
+    "response": {
+      "error": {
+        "message": "cmd is required",
+        "code": "BAD_ARGUMENT"
+      },
+      "id": 25,
+      "ok": false
+    }
+  },
+  {
+    "request": {
+      "cmd": "ping",
+      "id": "string-id"
+    },
+    "response": {
+      "result": {
+        "mock": true,
+        "platform": "macos",
+        "hostVersion": "1.1.0"
+      },
+      "id": "string-id",
+      "ok": true
+    }
+  }
+]

@@ -1,0 +1,12 @@
+{
+  "id" : 1,
+  "ok" : true,
+  "result" : {
+    "displays" : [
+
+    ],
+    "hostVersion" : "1.1.0",
+    "mock" : true,
+    "platform" : "macos"
+  }
+}

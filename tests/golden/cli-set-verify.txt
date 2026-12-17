@@ -1,0 +1,15 @@
+{
+  "id" : 1,
+  "ok" : true,
+  "result" : {
+    "code" : 16,
+    "readback" : {
+      "code" : 16,
+      "current" : 50,
+      "max" : 100,
+      "type" : 0
+    },
+    "value" : 50,
+    "verified" : true
+  }
+}

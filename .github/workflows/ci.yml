@@ -28,7 +28,17 @@ jobs:
           - os: macos-26
             node: 24
             package: true
+          - os: ubuntu-24.04
+            node: 22
+          - os: ubuntu-24.04-arm
+            node: 24
+          - os: windows-2025
+            node: 22
     steps:
+      - name: Preserve LF in CLI golden files
+        if: runner.os == 'Windows'
+        run: git config --global core.autocrlf false
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -38,15 +48,55 @@ jobs:
           node-version: ${{ matrix.node }}
 
       - name: Show the environment
+        if: runner.os == 'macOS'
         run: |
           test "$(uname -m)" = arm64 || { echo "Not an Apple Silicon runner"; exit 1; }
           sw_vers
           clang --version | head -1
           node --version
 
+      - name: Install Linux build and packaging tools
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential zip unzip rsync
+
+      - name: Show Linux environment
+        if: runner.os == 'Linux'
+        run: |
+          uname -a
+          cc --version
+          node --version
+
+      - uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2.34.0
+        if: runner.os == 'Windows'
+        with:
+          msystem: UCRT64
+          path-type: inherit
+          install: make mingw-w64-ucrt-x86_64-gcc
+
+      - name: Show Windows environment
+        if: runner.os == 'Windows'
+        shell: msys2 {0}
+        run: |
+          uname -a
+          cc --version
+          node --version
+
       # C protocol tests (AddressSanitizer + UBSan), then all Node tests, including
       # integration tests that run the real helper against its simulated monitor.
       - name: Run tests
+        if: runner.os != 'Windows'
+        run: make test
+
+      - name: Check PowerShell scripts
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Invoke-ScriptAnalyzer -Path scripts -Recurse -Severity Error -EnableExit
+
+      - name: Run Windows tests
+        if: runner.os == 'Windows'
+        shell: msys2 {0}
         run: make test
 
       - name: Build the Chrome Web Store package
@@ -61,6 +111,47 @@ jobs:
           path: dist/*.zip
           if-no-files-found: error
           retention-days: 30
+
+  # The real extension in Chrome for Testing, talking to the real helper over native
+  # messaging with its simulated monitor; runs the extension's own 15-step self-test.
+  e2e:
+    name: Chrome end-to-end (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, ubuntu-24.04, windows-2025]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      # Ubuntu 24.04 blocks the unprivileged user namespaces Chrome's sandbox needs for a
+      # browser outside /opt; allow them rather than running Chrome without its sandbox.
+      - name: Allow Chrome's sandbox
+        if: runner.os == 'Linux'
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
+      - name: Run the end-to-end test
+        if: runner.os != 'Windows'
+        run: make e2e
+
+      - uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2.34.0
+        if: runner.os == 'Windows'
+        with:
+          msystem: UCRT64
+          path-type: inherit
+          install: make mingw-w64-ucrt-x86_64-gcc
+
+      - name: Run the end-to-end test (Windows)
+        if: runner.os == 'Windows'
+        shell: msys2 {0}
+        run: make e2e
 
   shell:
     name: Shell scripts

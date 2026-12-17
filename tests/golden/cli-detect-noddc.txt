@@ -1,0 +1,22 @@
+{
+  "id" : 1,
+  "ok" : true,
+  "result" : {
+    "displays" : [
+      {
+        "ddc" : false,
+        "index" : 0,
+        "key" : "MOCK-GTV-1",
+        "name" : "Generic HDMI TV",
+        "productId" : 1,
+        "serial" : 1234,
+        "serialText" : "MOCK",
+        "vendor" : "GTV",
+        "year" : 2024
+      }
+    ],
+    "hostVersion" : "1.1.0",
+    "mock" : true,
+    "platform" : "macos"
+  }
+}

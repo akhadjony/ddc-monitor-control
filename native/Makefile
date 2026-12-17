@@ -1,26 +1,52 @@
-CC ?= clang
-BUILD := build
-CORE := src/ddc_proto.c src/ddc.c src/mock_monitor.c
-HEADERS := $(wildcard src/*.h)
+ifeq ($(OS),Windows_NT)
+TARGET_OS ?= windows
+else ifeq ($(shell uname -s),Darwin)
+TARGET_OS ?= macos
+else
+TARGET_OS ?= linux
+endif
+
 WARN := -Wall -Wextra -Werror
-MIN_OS := -mmacosx-version-min=12.0
+HOST_FLAGS := -O2
+TEST_FLAGS := -O1 -g -std=c11 -Isrc -Itests
+TESTS := $(wildcard tests/test_*.c)
+ifeq ($(TARGET_OS),windows)
+EXE := .exe
+HOST_FLAGS += -std=c11 -static
+LDLIBS := -ldxva2 -luser32 -lsetupapi -ladvapi32
+else
+TEST_FLAGS += -fsanitize=address,undefined
+TESTS := $(filter-out tests/test_windows_%.c,$(TESTS))
+ifeq ($(TARGET_OS),macos)
+CC ?= clang
+HOST_FLAGS += -arch arm64 -mmacosx-version-min=12.0
+LDLIBS := -framework IOKit -framework CoreFoundation
+else
+HOST_FLAGS += -std=c11 -D_DEFAULT_SOURCE
+TEST_FLAGS += -D_DEFAULT_SOURCE
+endif
+endif
+
+PORTABLE := $(filter-out src/platform_%.c src/host_main.c,$(wildcard src/*.c))
+CORE := $(PORTABLE) src/platform_$(TARGET_OS).c
+HEADERS := $(wildcard src/*.h)
+BINS := $(patsubst tests/%.c,build/%$(EXE),$(TESTS))
 
 .PHONY: all test clean
 
-all: $(BUILD)/ddc-host
+all: build/ddc-host$(EXE)
 
-$(BUILD):
-	mkdir -p $(BUILD)
+build:
+	mkdir -p build
 
-$(BUILD)/ddc-host: $(CORE) src/iokit_displays.c src/host.m $(HEADERS) | $(BUILD)
-	$(CC) -O2 -arch arm64 $(WARN) -fobjc-arc $(MIN_OS) -o $@ $(CORE) src/iokit_displays.c src/host.m \
-		-framework Foundation -framework IOKit -framework CoreFoundation
+build/ddc-host$(EXE): $(CORE) src/host_main.c $(HEADERS) Makefile | build
+	$(CC) $(WARN) $(HOST_FLAGS) -o $@ $(CORE) src/host_main.c $(LDLIBS)
 
-$(BUILD)/test_native: tests/test_native.c $(CORE) $(HEADERS) | $(BUILD)
-	$(CC) -O1 -g $(WARN) -std=c11 -fsanitize=address,undefined -Isrc -o $@ tests/test_native.c $(CORE)
+build/test_%$(EXE): tests/test_%.c $(CORE) $(HEADERS) $(wildcard tests/*.h tests/fixtures/*.h) Makefile | build
+	$(CC) $(WARN) $(TEST_FLAGS) -o $@ $< $(CORE) $(LDLIBS)
 
-test: $(BUILD)/test_native
-	./$(BUILD)/test_native
+test: $(BINS)
+	@set -e; for bin in $(BINS); do ./$$bin; done
 
 clean:
-	rm -rf $(BUILD)
+	rm -rf build

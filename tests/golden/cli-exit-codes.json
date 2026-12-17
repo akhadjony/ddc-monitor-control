@@ -1,0 +1,12 @@
+{
+  "detect": 0,
+  "detect-none": 0,
+  "detect-noddc": 0,
+  "caps": 0,
+  "get": 0,
+  "set-verify": 0,
+  "set-hex-value": 0,
+  "bad-code": 2,
+  "unknown": 2,
+  "usage": 2
+}

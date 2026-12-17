@@ -1,4 +1,4 @@
-#include "iokit_displays.h"
+#include "display.h"
 
 #include <CoreFoundation/CoreFoundation.h>
 #include <IOKit/IOKitLib.h>
@@ -61,7 +61,29 @@ static int is_external(io_registry_entry_t e) {
   return ext;
 }
 
-int ddc_enumerate_displays(ddc_display_info *out, int max) {
+static int av_write(void *ctx, const uint8_t *pkt, size_t n) {
+  return IOAVServiceWriteI2C((IOAVServiceRef)ctx, DDC_I2C_ADDR, DDC_HOST_ADDR, (void *)pkt,
+                             (uint32_t)n) == kIOReturnSuccess ? 0 : -1;
+}
+
+static int av_read(void *ctx, uint8_t *buf, size_t n) {
+  return IOAVServiceReadI2C((IOAVServiceRef)ctx, DDC_I2C_ADDR, DDC_HOST_ADDR, buf, (uint32_t)n) ==
+                 kIOReturnSuccess ? 0 : -1;
+}
+
+static void av_sleep(void *ctx, unsigned us) {
+  (void)ctx;
+  usleep(us);
+}
+
+static void av_release(ddc_display *d) { CFRelease(d->impl); }
+
+const char *ddc_platform_name(void) { return "macos"; }
+
+int ddc_platform_enumerate(ddc_display *out, int max) {
+  static ddc_display_ops ops;
+  ops = DDC_RAW_DISPLAY_OPS;
+  ops.release = av_release;
   if (!out || max <= 0) return 0;
   io_registry_entry_t root = IORegistryGetRootEntry(kIOMainPortDefault);
   io_iterator_t it = 0;
@@ -86,7 +108,11 @@ int ddc_enumerate_displays(ddc_display_info *out, int max) {
       } else if (!strcmp(name, "DCPAVServiceProxy") && count < max && is_external(e)) {
         IOAVServiceRef av = IOAVServiceCreateWithService(kCFAllocatorDefault, e);
         if (av) {
-          ddc_display_info *d = &out[count];
+          out[count] = (ddc_display){
+            .ops = &ops, .timing = DDC_DEFAULT_TIMING, .impl = (void *)av,
+            .transport = {av_write, av_read, av_sleep, (void *)av},
+          };
+          ddc_display_info *d = &out[count].info;
           if (have_pending) {
             *d = pending;
           } else {
@@ -94,12 +120,7 @@ int ddc_enumerate_displays(ddc_display_info *out, int max) {
             snprintf(d->name, sizeof d->name, "External display %d", count + 1);
           }
           if (!d->name[0]) snprintf(d->name, sizeof d->name, "External display %d", count + 1);
-          const char *vendor = d->vendor[0] ? d->vendor : "UNK";
-          if (d->serial)
-            snprintf(d->key, sizeof d->key, "%s-%u-%u", vendor, d->product_id, d->serial);
-          else
-            snprintf(d->key, sizeof d->key, "%s-%u-port%d", vendor, d->product_id, count);
-          d->av = (void *)av;
+          ddc_display_make_key(d, count);
           count++;
           have_pending = 0;
         }
@@ -110,31 +131,4 @@ int ddc_enumerate_displays(ddc_display_info *out, int max) {
   IOObjectRelease(it);
   IOObjectRelease(root);
   return count;
-}
-
-void ddc_release_display(ddc_display_info *d) {
-  if (d && d->av) {
-    CFRelease((CFTypeRef)d->av);
-    d->av = NULL;
-  }
-}
-
-static int av_write(void *ctx, const uint8_t *pkt, size_t n) {
-  return IOAVServiceWriteI2C((IOAVServiceRef)ctx, DDC_I2C_ADDR, DDC_HOST_ADDR, (void *)pkt,
-                             (uint32_t)n) == kIOReturnSuccess ? 0 : -1;
-}
-
-static int av_read(void *ctx, uint8_t *buf, size_t n) {
-  return IOAVServiceReadI2C((IOAVServiceRef)ctx, DDC_I2C_ADDR, DDC_HOST_ADDR, buf, (uint32_t)n) ==
-                 kIOReturnSuccess ? 0 : -1;
-}
-
-static void av_sleep(void *ctx, unsigned us) {
-  (void)ctx;
-  usleep(us);
-}
-
-ddc_transport iokit_transport(ddc_display_info *d) {
-  ddc_transport t = {av_write, av_read, av_sleep, d ? d->av : NULL};
-  return t;
 }

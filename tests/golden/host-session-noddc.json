@@ -1,0 +1,445 @@
+[
+  {
+    "request": {
+      "cmd": "ping"
+    },
+    "response": {
+      "result": {
+        "mock": true,
+        "platform": "macos",
+        "hostVersion": "1.1.0"
+      },
+      "id": 1,
+      "ok": true
+    }
+  },
+  {
+    "request": {
+      "cmd": "detect"
+    },
+    "response": {
+      "result": {
+        "displays": [
+          {
+            "vendor": "GTV",
+            "serial": 1234,
+            "ddc": false,
+            "productId": 1,
+            "key": "MOCK-GTV-1",
+            "year": 2024,
+            "serialText": "MOCK",
+            "name": "Generic HDMI TV",
+            "index": 0
+          }
+        ],
+        "mock": true,
+        "platform": "macos",
+        "hostVersion": "1.1.0"
+      },
+      "id": 2,
+      "ok": true
+    }
+  },
+  {
+    "request": {
+      "cmd": "capabilities"
+    },
+    "response": {
+      "error": {
+        "message": "No valid reply for VCP 0xF3 (BAD_REPLY)",
+        "code": "BAD_REPLY"
+      },
+      "id": 3,
+      "ok": false
+    }
+  },
+  {
+    "request": {
+      "cmd": "capabilities"
+    },
+    "response": {
+      "error": {
+        "message": "No valid reply for VCP 0xF3 (BAD_REPLY)",
+        "code": "BAD_REPLY"
+      },
+      "id": 4,
+      "ok": false
+    }
+  },
+  {
+    "request": {
+      "cmd": "capabilities",
+      "refresh": true
+    },
+    "response": {
+      "error": {
+        "message": "No valid reply for VCP 0xF3 (BAD_REPLY)",
+        "code": "BAD_REPLY"
+      },
+      "id": 5,
+      "ok": false
+    }
+  },
+  {
+    "request": {
+      "cmd": "get",
+      "code": 16
+    },
+    "response": {
+      "error": {
+        "message": "No valid reply for VCP 0x10 (BAD_REPLY)",
+        "code": "BAD_REPLY"
+      },
+      "id": 6,
+      "ok": false
+    }
+  },
+  {
+    "request": {
+      "cmd": "get",
+      "code": 153
+    },
+    "response": {
+      "error": {
+        "message": "No valid reply for VCP 0x99 (BAD_REPLY)",
+        "code": "BAD_REPLY"
+      },
+      "id": 7,
+      "ok": false
+    }
+  },
+  {
+    "request": {
+      "cmd": "get",
+      "code": 300
+    },
+    "response": {
+      "error": {
+        "message": "code must be 0-255",
+        "code": "BAD_ARGUMENT"
+      },
+      "id": 8,
+      "ok": false
+    }
+  },
+  {
+    "request": {
+      "cmd": "get",
+      "code": 16.5
+    },
+    "response": {
+      "error": {
+        "message": "No valid reply for VCP 0x10 (BAD_REPLY)",
+        "code": "BAD_REPLY"
+      },
+      "id": 9,
+      "ok": false
+    }
+  },
+  {
+    "request": {
+      "cmd": "getMany",
+      "codes": [
+        16,
+        18,
+        20,
+        96,
+        153,
+        220
+      ]
+    },
+    "response": {
+      "result": {
+        "values": {
+          "16": {
+            "error": "BAD_REPLY"
+          },
+          "18": {
+            "error": "BAD_REPLY"
+          },
+          "20": {
+            "error": "BAD_REPLY"
+          },
+          "96": {
+            "error": "BAD_REPLY"
+          },
+          "153": {
+            "error": "BAD_REPLY"
+          },
+          "220": {
+            "error": "BAD_REPLY"
+          }
+        }
+      },
+      "id": 10,
+      "ok": true
+    }
+  },
+  {
+    "request": {
+      "cmd": "getMany",
+      "codes": "x"
+    },
+    "response": {
+      "error": {
+        "message": "codes must be an array of at most 256 numbers",
+        "code": "BAD_ARGUMENT"
+      },
+      "id": 11,
+      "ok": false
+    }
+  },
+  {
+    "request": {
+      "cmd": "getMany",
+      "codes": [
+        1,
+        "a"
+      ]
+    },
+    "response": {
+      "error": {
+        "message": "codes must be numbers 0-255",
+        "code": "BAD_ARGUMENT"
+      },
+      "id": 12,
+      "ok": false
+    }
+  },
+  {
+    "request": {
+      "cmd": "set",
+      "code": 16,
+      "value": 42
+    },
+    "response": {
+      "result": {
+        "value": 42,
+        "code": 16
+      },
+      "id": 13,
+      "ok": true
+    }
+  },
+  {
+    "request": {
+      "cmd": "set",
+      "code": 16,
+      "value": 43,
+      "verify": true
+    },
+    "response": {
+      "result": {
+        "code": 16,
+        "value": 43,
+        "readback": {
+          "code": 0,
+          "current": 0,
+          "max": 0,
+          "type": 0
+        },
+        "verified": false
+      },
+      "id": 14,
+      "ok": true
+    }
+  },
+  {
+    "request": {
+      "cmd": "set",
+      "code": 223,
+      "value": 1,
+      "verify": true
+    },
+    "response": {
+      "result": {
+        "code": 223,
+        "value": 1,
+        "readback": {
+          "code": 0,
+          "current": 0,
+          "max": 0,
+          "type": 0
+        },
+        "verified": false
+      },
+      "id": 15,
+      "ok": true
+    }
+  },
+  {
+    "request": {
+      "cmd": "set",
+      "code": 220,
+      "value": 5,
+      "verify": true
+    },
+    "response": {
+      "result": {
+        "code": 220,
+        "value": 5,
+        "readback": {
+          "code": 0,
+          "current": 0,
+          "max": 0,
+          "type": 0
+        },
+        "verified": false
+      },
+      "id": 16,
+      "ok": true
+    }
+  },
+  {
+    "request": {
+      "cmd": "getMany",
+      "codes": [
+        20,
+        220
+      ]
+    },
+    "response": {
+      "result": {
+        "values": {
+          "20": {
+            "error": "BAD_REPLY"
+          },
+          "220": {
+            "error": "BAD_REPLY"
+          }
+        }
+      },
+      "id": 17,
+      "ok": true
+    }
+  },
+  {
+    "request": {
+      "cmd": "set",
+      "code": 16,
+      "value": -1
+    },
+    "response": {
+      "error": {
+        "message": "value must be 0-65535",
+        "code": "BAD_ARGUMENT"
+      },
+      "id": 18,
+      "ok": false
+    }
+  },
+  {
+    "request": {
+      "cmd": "set",
+      "code": 16,
+      "value": 70000
+    },
+    "response": {
+      "error": {
+        "message": "value must be 0-65535",
+        "code": "BAD_ARGUMENT"
+      },
+      "id": 19,
+      "ok": false
+    }
+  },
+  {
+    "request": {
+      "cmd": "get",
+      "code": 16,
+      "display": 0
+    },
+    "response": {
+      "error": {
+        "message": "No valid reply for VCP 0x10 (BAD_REPLY)",
+        "code": "BAD_REPLY"
+      },
+      "id": 20,
+      "ok": false
+    }
+  },
+  {
+    "request": {
+      "cmd": "get",
+      "code": 16,
+      "display": "MOCK-DEL-41537"
+    },
+    "response": {
+      "error": {
+        "message": "Requested display is not connected",
+        "code": "NO_DISPLAY"
+      },
+      "id": 21,
+      "ok": false
+    }
+  },
+  {
+    "request": {
+      "cmd": "get",
+      "code": 16,
+      "display": "NOPE"
+    },
+    "response": {
+      "error": {
+        "message": "Requested display is not connected",
+        "code": "NO_DISPLAY"
+      },
+      "id": 22,
+      "ok": false
+    }
+  },
+  {
+    "request": {
+      "cmd": "get",
+      "code": 16,
+      "display": 5
+    },
+    "response": {
+      "error": {
+        "message": "Requested display is not connected",
+        "code": "NO_DISPLAY"
+      },
+      "id": 23,
+      "ok": false
+    }
+  },
+  {
+    "request": {
+      "cmd": "launch"
+    },
+    "response": {
+      "error": {
+        "message": "Unknown cmd: launch",
+        "code": "UNKNOWN_COMMAND"
+      },
+      "id": 24,
+      "ok": false
+    }
+  },
+  {
+    "request": {},
+    "response": {
+      "error": {
+        "message": "cmd is required",
+        "code": "BAD_ARGUMENT"
+      },
+      "id": 25,
+      "ok": false
+    }
+  },
+  {
+    "request": {
+      "cmd": "ping",
+      "id": "string-id"
+    },
+    "response": {
+      "result": {
+        "mock": true,
+        "platform": "macos",
+        "hostVersion": "1.1.0"
+      },
+      "id": "string-id",
+      "ok": true
+    }
+  }
+]
