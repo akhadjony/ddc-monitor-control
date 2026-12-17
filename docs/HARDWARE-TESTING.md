@@ -2,7 +2,7 @@
 
 This checklist tests the DDC Monitor Control helper on a real Linux PC and a real Windows PC with a real monitor. The automated tests use a simulated monitor, so this is the only test on real hardware.
 
-Test the `akhadjony/multi-os-support` branch on both computers. After the 1.1.0 release, test `main` instead. Run every command from the project folder. If the computer already has the helper installed, use a test account: the installer replaces it.
+Test version 1.1.0 or later on both computers. Run every command from the project folder. If the computer already has the helper installed, use a test account: the installer replaces it.
 
 ## Before you start
 
@@ -22,12 +22,10 @@ Install a C compiler, `make` and `git`, then get the code and run the installer:
 
 ```bash
 sudo apt install build-essential git      # Debian, Ubuntu; on Fedora: sudo dnf install gcc make git
-git clone --branch akhadjony/multi-os-support https://github.com/akhadjony/ddc-monitor-control.git
+git clone https://github.com/akhadjony/ddc-monitor-control.git
 cd ddc-monitor-control
 ./scripts/install.sh
 ```
-
-After the release, leave out `--branch akhadjony/multi-os-support`.
 
 **Expected:** lines starting with `›`, among them `› Registered helper for google-chrome` and `› Checking the helper can see your monitor`, then your monitor's `name` and `ddc: true`, and `Done. Extension ID: eglcnfgfmammkfcckcfndnhkephakjmf`.
 
@@ -155,30 +153,9 @@ This needs Windows 10 or 11 on an x64 PC.
 
 ### 1. Install
 
-**Before the release,** build the helper yourself:
+On the project's GitHub page, click **Code → Download ZIP**, extract it, and double-click `scripts\install-windows.cmd`. It downloads the helper from the latest release and checks its SHA-256 checksum. Note any warning Windows shows before it runs. Keep the extracted folder until the test is finished: step 5 loads the extension from it. Then open PowerShell in that folder for the commands below.
 
-1. Install [MSYS2](https://www.msys2.org/) and open the **MSYS2 UCRT64** terminal from the Start menu.
-2. Install the tools, get the code into `C:\ddc-monitor-control` and build:
-
-   ```bash
-   pacman -S --needed git make mingw-w64-ucrt-x86_64-gcc
-   cd /c
-   git clone --branch akhadjony/multi-os-support https://github.com/akhadjony/ddc-monitor-control.git
-   cd ddc-monitor-control
-   make -C native
-   ```
-
-   **Expected:** no errors, and the file `native/build/ddc-host.exe` exists.
-3. Open **PowerShell** (not as administrator) and install that build for Chrome:
-
-   ```powershell
-   cd C:\ddc-monitor-control
-   powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\install.ps1 -HostExe .\native\build\ddc-host.exe -Browsers Chrome
-   ```
-
-**After the release,** test the normal install instead: on the project's GitHub page, click **Code → Download ZIP**, extract it, and double-click `scripts\install-windows.cmd`. It downloads the helper from the latest release and checks its SHA-256 checksum. Note any warning Windows shows before it runs. Then open PowerShell in the extracted folder for the commands below.
-
-**Expected:** `Registered helper for Chrome` (and the other browsers, with `install-windows.cmd`), a line with your monitor's name and `(DDC/CI: True)`, and `Done. Extension ID: eglcnfgfmammkfcckcfndnhkephakjmf`. If the download or the checksum check fails, stop and send the installer's output.
+**Expected:** `Registered helper for Chrome` and the other browsers, a line with your monitor's name and `(DDC/CI: True)`, and `Done. Extension ID: eglcnfgfmammkfcckcfndnhkephakjmf`. If the download or the checksum check fails, stop and send the installer's output.
 
 Then point a variable at the installed helper. The commands below use it:
 
@@ -241,7 +218,7 @@ As in the [Linux step](#6-in-chrome-self-test-dell-u3425we-only). **Skip it on a
 
 For each computer, send:
 
-- the commit you tested: `git rev-parse --short HEAD` in the project folder (on Windows, run it in the MSYS2 UCRT64 terminal if plain PowerShell has no `git`), or the ZIP's date, for a ZIP;
+- what you tested: on Linux, the commit (`git rev-parse --short HEAD` in the project folder); on Windows, the date you downloaded the ZIP;
 - the operating system and version, the Chrome version (from `chrome://version`) and the graphics card and driver;
 - the monitor model, and the cable or dock;
 - which steps passed, failed or were skipped, and whether the picture was restored;
